@@ -6,11 +6,17 @@ export type CustomColors = { bg: string; fg: string; accent: string };
 export type Prefs = {
   skin: Skin;
   custom: CustomColors;
+  /** Font for the writing itself. */
   font: string;
+  /** Monospaced font for code blocks, inline code and the Source view. */
+  codeFont: string;
   fontSize: number;
   lang: Lang;
-  folder: string | null;
+  /** Folders open in the sidebar, in order. */
+  folders: string[];
   lastFile: string | null;
+  /** Paths open as tabs, in order. */
+  openTabs: string[];
 };
 
 const KEY = "marktools.prefs";
@@ -19,16 +25,21 @@ export const DEFAULT_PREFS: Prefs = {
   skin: "auto",
   custom: DEFAULT_CUSTOM,
   font: "Literata",
+  codeFont: "JetBrains Mono",
   fontSize: 18,
   lang: "en",
-  folder: null,
+  folders: [],
   lastFile: null,
+  openTabs: [],
 };
 
 export function loadPrefs(): Prefs {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return { ...DEFAULT_PREFS, ...saved, custom: { ...DEFAULT_CUSTOM, ...saved.custom } };
+    // v0.1 kept a single "folder"; carry it over.
+    const folders: string[] = Array.isArray(saved.folders) ? saved.folders : saved.folder ? [saved.folder] : [];
+    delete saved.folder;
+    return { ...DEFAULT_PREFS, ...saved, folders, custom: { ...DEFAULT_CUSTOM, ...saved.custom } };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -47,6 +58,18 @@ export const BUILTIN_FONTS = [
   { name: "Inter", stack: "'Inter Variable', system-ui, sans-serif" },
   { name: "JetBrains Mono", stack: "'JetBrains Mono Variable', ui-monospace, monospace" },
 ];
+
+export const BUILTIN_CODE_FONTS = [
+  { name: "JetBrains Mono", stack: "'JetBrains Mono Variable', ui-monospace, monospace" },
+];
+
+/** CSS font stack for the code font, always ending in a monospace fallback. */
+export function codeFontStack(name: string): string {
+  const builtin = BUILTIN_CODE_FONTS.find((f) => f.name === name);
+  if (builtin) return builtin.stack;
+  const safe = name.replace(/['"\\]/g, "");
+  return `'${safe}', 'JetBrains Mono Variable', ui-monospace, monospace`;
+}
 
 export function fontStack(name: string): string {
   const builtin = BUILTIN_FONTS.find((f) => f.name === name);
@@ -86,10 +109,14 @@ export function applyPrefs(p: Prefs) {
     root.style.setProperty("--fg", p.custom.fg);
     root.style.setProperty("--accent", p.custom.accent);
     root.style.colorScheme = luminance(p.custom.bg) < 0.2 ? "dark" : "light";
+    // A light accent (white, yellow…) needs a dark check mark to stay visible.
+    root.style.setProperty("--check-icon", luminance(p.custom.accent) > 0.45 ? "var(--check-dark)" : "var(--check-light)");
   } else {
     CUSTOM_VARS.forEach((v) => root.style.removeProperty(v));
+    root.style.removeProperty("--check-icon");
     root.style.removeProperty("color-scheme");
   }
   root.style.setProperty("--font-read", fontStack(p.font));
+  root.style.setProperty("--font-mono", codeFontStack(p.codeFont));
   root.style.setProperty("--fs", `${p.fontSize}px`);
 }

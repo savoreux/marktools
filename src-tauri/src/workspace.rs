@@ -1,14 +1,15 @@
-//! The folder of notes the user opened, and the file commands that act on it.
+//! The folders of notes the user opened, and the file commands that act on them.
 //!
-//! Every path coming from the UI is resolved against the open folder, so the
-//! web layer can never read or write anywhere else on disk.
+//! Every path coming from the UI must resolve inside one of the open folders,
+//! so the web layer can never read or write anywhere else on disk.
 
 use crate::error::{CommandError, CommandResult};
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::State;
+use tauri::{AppHandle, State};
+use tauri_plugin_dialog::DialogExt;
 
 /// Folders that never hold notes and can be very large.
 const SKIP_DIRS: &[&str] = &["node_modules", "target", "dist", "build"];
@@ -17,22 +18,50 @@ const MAX_DEPTH: usize = 8;
 /// huge folder (a home directory, say) stays fast.
 const MAX_ENTRIES: usize = 20_000;
 
-/// The currently open folder, shared between commands.
+/// The folders open in the sidebar, shared between commands.
 #[derive(Default)]
-pub struct Workspace(Mutex<Option<PathBuf>>);
+pub struct Workspace(Mutex<Vec<PathBuf>>);
 
 impl Workspace {
-    fn root(&self) -> CommandResult<PathBuf> {
+    fn roots(&self) -> CommandResult<Vec<PathBuf>> {
+        Ok(self.0.lock().map_err(|_| CommandError::State)?.clone())
+    }
+
+    /// Add a folder unless it is already open.
+    pub fn add(&self, root: PathBuf) -> CommandResult<()> {
+        let mut roots = self.0.lock().map_err(|_| CommandError::State)?;
+        if !roots.contains(&root) {
+            roots.push(root);
+        }
+        Ok(())
+    }
+
+    pub fn remove(&self, root: &Path) -> CommandResult<()> {
         self.0
             .lock()
             .map_err(|_| CommandError::State)?
-            .clone()
-            .ok_or(CommandError::NoWorkspace)
+            .retain(|r| r != root);
+        Ok(())
     }
 
-    fn set_root(&self, root: PathBuf) -> CommandResult<()> {
-        *self.0.lock().map_err(|_| CommandError::State)? = Some(root);
-        Ok(())
+    /// Resolve `path` against whichever open folder contains it.
+    pub fn resolve(&self, path: &Path) -> CommandResult<PathBuf> {
+        let roots = self.roots()?;
+        if roots.is_empty() {
+            return Err(CommandError::NoWorkspace);
+        }
+        roots
+            .iter()
+            .find_map(|root| resolve_inside(root, path).ok())
+            .ok_or(CommandError::OutsideWorkspace)
+    }
+
+    /// The open folder exactly matching `path`.
+    fn root_named(&self, path: &Path) -> CommandResult<PathBuf> {
+        self.roots()?
+            .into_iter()
+            .find(|r| r == path)
+            .ok_or(CommandError::OutsideWorkspace)
     }
 }
 
@@ -170,43 +199,148 @@ fn write_atomic(file: &Path, contents: &str) -> CommandResult<()> {
     })
 }
 
+/// Add a folder to the sidebar and return its markdown tree.
 #[tauri::command]
-pub fn open_workspace(path: String, ws: State<'_, Workspace>) -> CommandResult<Vec<Entry>> {
+pub fn add_folder(path: String, ws: State<'_, Workspace>) -> CommandResult<Vec<Entry>> {
     let root = PathBuf::from(path);
     if !root.is_dir() {
         return Err(CommandError::FolderNotFound);
     }
     let tree = scan(&root);
-    ws.set_root(root)?;
+    ws.add(root)?;
     Ok(tree)
 }
 
+/// Remove a folder from the sidebar. Nothing on disk changes.
 #[tauri::command]
-pub fn list_workspace(ws: State<'_, Workspace>) -> CommandResult<Vec<Entry>> {
-    Ok(scan(&ws.root()?))
+pub fn remove_folder(path: String, ws: State<'_, Workspace>) -> CommandResult<()> {
+    ws.remove(Path::new(&path))
+}
+
+/// Re-scan one open folder, e.g. after creating a note in it.
+#[tauri::command]
+pub fn list_folder(path: String, ws: State<'_, Workspace>) -> CommandResult<Vec<Entry>> {
+    Ok(scan(&ws.root_named(Path::new(&path))?))
 }
 
 #[tauri::command]
 pub fn read_file(path: String, ws: State<'_, Workspace>) -> CommandResult<String> {
-    let file = resolve_inside(&ws.root()?, Path::new(&path))?;
+    let file = ws.resolve(Path::new(&path))?;
     Ok(fs::read_to_string(file)?)
 }
 
 #[tauri::command]
 pub fn write_file(path: String, contents: String, ws: State<'_, Workspace>) -> CommandResult<()> {
-    let file = resolve_inside(&ws.root()?, Path::new(&path))?;
+    let file = ws.resolve(Path::new(&path))?;
     write_atomic(&file, &contents)
 }
 
-/// Create an empty note in `dir` and return its path.
+/// Create an empty note in `dir` (inside an open folder) and return its path.
 #[tauri::command]
 pub fn create_file(dir: String, name: String, ws: State<'_, Workspace>) -> CommandResult<String> {
-    let root = ws.root()?;
-    let dir = resolve_inside(&root, Path::new(&dir))?;
-    let file = free_name(&dir, &note_stem(&name)?);
-    let file = resolve_inside(&root, &file)?;
+    let dir = ws.resolve(Path::new(&dir))?;
+    let file = ws.resolve(&free_name(&dir, &note_stem(&name)?))?;
     fs::write(&file, "")?;
     Ok(file.to_string_lossy().into_owned())
+}
+
+/// Move a note to the system trash (Recycle Bin on Windows). Never deletes permanently.
+#[tauri::command]
+pub fn trash_file(path: String, ws: State<'_, Workspace>) -> CommandResult<()> {
+    let file = ws.resolve(Path::new(&path))?;
+    if !file.is_file() || !is_markdown(&file) {
+        return Err(CommandError::InvalidPath);
+    }
+    trash::delete(&file).map_err(|e| CommandError::Trash(e.to_string()))
+}
+
+/// "Save as…": copy a note (already saved by the UI) to a place chosen in the
+/// save dialog. Returns the new path, or `None` if cancelled.
+#[tauri::command]
+pub async fn save_as(
+    app: AppHandle,
+    path: String,
+    ws: State<'_, Workspace>,
+) -> CommandResult<Option<String>> {
+    let source = ws.resolve(Path::new(&path))?;
+    let name = source
+        .file_name()
+        .ok_or(CommandError::InvalidPath)?
+        .to_string_lossy()
+        .into_owned();
+    let folder = source.parent().map(Path::to_path_buf);
+    // The dialog blocks until the user answers, so keep it off the async runtime.
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        let mut dialog = app
+            .dialog()
+            .file()
+            .set_file_name(name)
+            .add_filter("Markdown", &["md", "markdown"]);
+        if let Some(folder) = folder {
+            dialog = dialog.set_directory(folder);
+        }
+        dialog.blocking_save_file()
+    })
+    .await
+    .map_err(|_| CommandError::State)?;
+
+    let Some(target) = chosen else {
+        return Ok(None);
+    };
+    let target =
+        with_markdown_extension(&target.into_path().map_err(|_| CommandError::InvalidPath)?);
+    if target != source {
+        fs::copy(&source, &target)?;
+    }
+    Ok(Some(target.to_string_lossy().into_owned()))
+}
+
+/// Give a path chosen in the save dialog a markdown extension if it has none.
+///
+/// ```
+/// use std::path::{Path, PathBuf};
+/// use marktools_lib::workspace::with_markdown_extension;
+/// assert_eq!(with_markdown_extension(Path::new("notes/Ideas")), PathBuf::from("notes/Ideas.md"));
+/// assert_eq!(with_markdown_extension(Path::new("a.markdown")), PathBuf::from("a.markdown"));
+/// ```
+pub fn with_markdown_extension(path: &Path) -> PathBuf {
+    if is_markdown(path) {
+        path.to_path_buf()
+    } else {
+        let mut name = path.file_name().unwrap_or_default().to_os_string();
+        name.push(".md");
+        path.with_file_name(name)
+    }
+}
+
+/// "New document" with no folder open: ask where to save it, create it (an
+/// existing file is kept as is) and return its path, or `None` if cancelled.
+/// The UI then adds the file's folder to the sidebar.
+#[tauri::command]
+pub async fn create_document(
+    app: AppHandle,
+    suggested_name: String,
+) -> CommandResult<Option<String>> {
+    let file_name = format!("{}.md", note_stem(&suggested_name)?);
+    // The dialog blocks until the user answers, so keep it off the async runtime.
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_file_name(file_name)
+            .add_filter("Markdown", &["md", "markdown"])
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|_| CommandError::State)?;
+
+    let Some(target) = chosen else {
+        return Ok(None);
+    };
+    let path = with_markdown_extension(&target.into_path().map_err(|_| CommandError::InvalidPath)?);
+    if !path.exists() {
+        fs::write(&path, "")?;
+    }
+    Ok(Some(path.to_string_lossy().into_owned()))
 }
 
 #[cfg(test)]
@@ -259,6 +393,35 @@ mod tests {
         ));
         assert!(matches!(
             resolve_inside(root.path(), &root.path().join("..").join("x.md")),
+            Err(CommandError::OutsideWorkspace)
+        ));
+    }
+
+    #[test]
+    fn workspace_resolves_against_any_open_folder() {
+        let a = tempfile::tempdir().expect("tempdir");
+        let b = tempfile::tempdir().expect("tempdir");
+        let outside = tempfile::tempdir().expect("tempdir");
+        let ws = Workspace::default();
+        assert!(matches!(
+            ws.resolve(&a.path().join("x.md")),
+            Err(CommandError::NoWorkspace)
+        ));
+
+        ws.add(a.path().to_path_buf()).expect("add");
+        ws.add(b.path().to_path_buf()).expect("add");
+        ws.add(a.path().to_path_buf()).expect("add twice");
+        assert_eq!(ws.roots().expect("roots").len(), 2);
+        assert!(ws.resolve(&a.path().join("x.md")).is_ok());
+        assert!(ws.resolve(&b.path().join("y.md")).is_ok());
+        assert!(matches!(
+            ws.resolve(&outside.path().join("z.md")),
+            Err(CommandError::OutsideWorkspace)
+        ));
+
+        ws.remove(b.path()).expect("remove");
+        assert!(matches!(
+            ws.resolve(&b.path().join("y.md")),
             Err(CommandError::OutsideWorkspace)
         ));
     }

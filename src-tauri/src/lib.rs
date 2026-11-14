@@ -2,6 +2,7 @@
 //! and opening `.md` files handed over by the operating system.
 
 pub mod error;
+pub mod export;
 pub mod fonts;
 pub mod open;
 pub mod update;
@@ -39,14 +40,21 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            workspace::open_workspace,
-            workspace::list_workspace,
+            workspace::add_folder,
+            workspace::remove_folder,
+            workspace::list_folder,
+            workspace::create_document,
+            workspace::trash_file,
+            workspace::save_as,
             workspace::read_file,
             workspace::write_file,
             workspace::create_file,
             fonts::list_system_fonts,
             update::check_for_update,
             open::take_pending_open,
+            export::export_html,
+            export::print_window,
+            export::export_pdf,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Marktools")

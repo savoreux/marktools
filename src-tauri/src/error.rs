@@ -25,6 +25,12 @@ pub enum CommandError {
     Network(#[from] reqwest::Error),
     #[error("unexpected version format: {0}")]
     Version(#[from] semver::Error),
+    #[error("couldn't move the file to the trash: {0}")]
+    Trash(String),
+    #[error("couldn't write the PDF: {0}")]
+    Pdf(String),
+    #[error("window error: {0}")]
+    Window(#[from] tauri::Error),
     #[error("internal state is unavailable")]
     State,
 }
@@ -41,6 +47,9 @@ impl CommandError {
             Self::Io(_) => "io",
             Self::Network(_) => "network",
             Self::Version(_) => "version",
+            Self::Trash(_) => "trash",
+            Self::Pdf(_) => "pdf",
+            Self::Window(_) => "window",
             Self::State => "state",
         }
     }

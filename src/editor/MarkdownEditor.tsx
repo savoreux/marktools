@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
@@ -6,7 +6,11 @@ import { Markdown } from "@tiptap/markdown";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { TableKit } from "@tiptap/extension-table";
 import { CharacterCount, Focus, Placeholder } from "@tiptap/extensions";
+import { Mathematics } from "@tiptap/extension-mathematics";
 import { SlashCommand } from "./slashCommand";
+import { BlockHandle } from "./blockHandle";
+import { CodeCopy } from "./codeCopy";
+import { MATH_EVENT, MathDialog, type MathEdit, type MathKind } from "./MathDialog";
 import { IconCode, IconQuote } from "../components/Icons";
 import { t } from "../lib/i18n";
 
@@ -16,12 +20,16 @@ type Props = {
   initialMarkdown: string;
   editable: boolean;
   focusMode: boolean;
+  /** Put the caret in the editor right away (new documents). */
+  autoFocus?: boolean;
   scrollerRef: RefObject<HTMLDivElement | null>;
   onChange: (markdown: string) => void;
   onReady: (editor: Editor | null) => void;
 };
 
-function extensions() {
+type OpenMath = (edit: MathEdit) => void;
+
+function extensions(openMath: { current: OpenMath }) {
   return [
     StarterKit.configure({ link: { openOnClick: false } }),
     Markdown,
@@ -30,24 +38,38 @@ function extensions() {
     TableKit.configure({ table: { resizable: false } }),
     Placeholder.configure({
       placeholder: ({ node }) =>
-        node.type.name === "heading" ? t("editor.heading", { n: node.attrs.level }) : t("editor.placeholder"),
+        node.type.name === "heading" ? t("editor.heading", { n: node.attrs.level })
+          // Slash commands do nothing inside code, so don't suggest them there.
+          : node.type.name === "codeBlock" ? t("editor.codePlaceholder")
+          : t("editor.placeholder"),
     }),
     CharacterCount,
     Focus.configure({ className: "has-focus", mode: "shallowest" }),
+    Mathematics.configure({
+      katexOptions: { throwOnError: false },
+      inlineOptions: { onClick: (node, pos) => openMath.current({ kind: "inline", latex: node.attrs.latex ?? "", pos }) },
+      blockOptions: { onClick: (node, pos) => openMath.current({ kind: "block", latex: node.attrs.latex ?? "", pos }) },
+    }),
     SlashCommand,
+    BlockHandle,
+    CodeCopy,
   ];
 }
 
-export function MarkdownEditor({ docKey, initialMarkdown, editable, focusMode, scrollerRef, onChange, onReady }: Props) {
+export function MarkdownEditor({ docKey, initialMarkdown, editable, focusMode, autoFocus, scrollerRef, onChange, onReady }: Props) {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const [math, setMath] = useState<MathEdit | null>(null);
+  // Math nodes call this when clicked; read-only mode ignores clicks.
+  const openMath = useRef<OpenMath>(() => {});
 
   const editor = useEditor(
     {
-      extensions: extensions(),
+      extensions: extensions(openMath),
       content: initialMarkdown,
       contentType: "markdown",
       editable,
+      autofocus: autoFocus ? "end" : false,
       editorProps: { attributes: { spellcheck: "false", "aria-label": t("editor.label") } },
       onUpdate: ({ editor }) => onChangeRef.current(editor.getMarkdown()),
     },
@@ -55,6 +77,45 @@ export function MarkdownEditor({ docKey, initialMarkdown, editable, focusMode, s
   );
 
   useEffect(() => { editor?.setEditable(editable); }, [editor, editable]);
+
+  // New documents: put the caret in the editor once it is attached to the page.
+  useEffect(() => {
+    if (!editor || !autoFocus) return;
+    const id = window.setTimeout(() => {
+      // view.focus() is synchronous; commands.focus() then places the caret at the end.
+      editor.view.focus();
+      editor.commands.focus("end");
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [editor, autoFocus]);
+  openMath.current = (edit) => { if (editor?.isEditable) setMath(edit); };
+
+  // Slash commands ask for a new formula through a window event.
+  useEffect(() => {
+    const onInsert = (e: Event) => setMath({ kind: (e as CustomEvent<MathKind>).detail, latex: "", pos: null });
+    window.addEventListener(MATH_EVENT, onInsert);
+    return () => window.removeEventListener(MATH_EVENT, onInsert);
+  }, []);
+
+  const saveMath = (latex: string) => {
+    if (!editor || !math) return;
+    const chain = editor.chain().focus();
+    if (math.pos === null) {
+      if (latex) (math.kind === "block" ? chain.insertBlockMath({ latex }) : chain.insertInlineMath({ latex })).run();
+    } else if (!latex) {
+      deleteMath();
+      return;
+    } else {
+      (math.kind === "block" ? chain.updateBlockMath({ latex, pos: math.pos }) : chain.updateInlineMath({ latex, pos: math.pos })).run();
+    }
+    setMath(null);
+  };
+  const deleteMath = () => {
+    if (!editor || !math || math.pos === null) return;
+    const node = editor.state.doc.nodeAt(math.pos);
+    if (node) editor.chain().focus().deleteRange({ from: math.pos, to: math.pos + node.nodeSize }).run();
+    setMath(null);
+  };
   useEffect(() => { onReady(editor); }, [editor, onReady]);
 
   // Focus mode keeps the line being written near the middle of the screen.
@@ -77,6 +138,10 @@ export function MarkdownEditor({ docKey, initialMarkdown, editable, focusMode, s
     <>
       {editor && <FormatBubble editor={editor} />}
       <EditorContent editor={editor} className={focusMode ? "editor focus" : "editor"} />
+      {math && (
+        <MathDialog edit={math} onSave={saveMath} onCancel={() => { setMath(null); editor?.commands.focus(); }}
+          onDelete={math.pos === null ? undefined : deleteMath} />
+      )}
     </>
   );
 }

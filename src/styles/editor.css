@@ -23,7 +23,7 @@
   border: 1.5px solid var(--muted); border-radius: 4px; cursor: pointer; transition: background-color .15s, border-color .15s;
 }
 .editor ul[data-type="taskList"] input[type="checkbox"]:checked {
-  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 82% no-repeat;
+  background: var(--accent) var(--check-icon) center / 82% no-repeat;
   border-color: var(--accent);
 }
 .editor ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -57,3 +57,39 @@
 .tk-mark { color: var(--muted); }
 .tk-h { color: var(--fg); font-weight: 600; }
 .tk-code { color: var(--accent); }
+
+/* Drag handle (left of each block) */
+.editor { position: relative; }
+/* padding-right bridges the gap to the text, so the pointer never "leaves" on the way to the grip */
+.block-handle { position: absolute; left: -62px; top: 0; display: flex; gap: 1px; padding-right: 12px; opacity: 0; pointer-events: none; transition: opacity .15s; font-family: var(--font-ui); z-index: 2; }
+.block-handle.show { opacity: 1; pointer-events: auto; }
+.block-handle button { width: 25px; height: 26px; border-radius: 5px; color: var(--muted); display: grid; place-items: center; }
+.block-handle button:hover { background: var(--hover); color: var(--fg); }
+.block-handle .grip { cursor: grab; }
+.block-handle .grip:active { cursor: grabbing; }
+body.is-typing .block-handle, body.reading .block-handle { opacity: 0 !important; pointer-events: none; }
+.editor .ProseMirror-selectednode { outline: 2px solid var(--accent-soft); outline-offset: 2px; border-radius: 4px; }
+.prosemirror-dropcursor-block, .ProseMirror-dropcursor { background: var(--accent) !important; }
+@media (max-width: 820px) { .block-handle { display: none; } }
+
+/* KaTeX math */
+.editor [data-type="inline-math"] { cursor: pointer; border-radius: 4px; padding: 0 2px; }
+.editor [data-type="block-math"] { cursor: pointer; margin: 1em 0; padding: .6em 0; border-radius: 8px; text-align: center; overflow-x: auto; }
+.editor [data-type="inline-math"]:hover, .editor [data-type="block-math"]:hover { background: var(--hover); }
+.editor .ProseMirror[contenteditable="false"] [data-type$="-math"] { cursor: default; background: none; }
+.editor .katex { font-size: 1.05em; }
+.editor .katex-error { color: var(--danger); font-family: var(--font-mono); font-size: .85em; }
+
+/* Block drag: our own drop line; ProseMirror's drop cursor would point inside nested blocks */
+.block-drop-line { position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; z-index: 3; }
+body.block-drag .ProseMirror-dropcursor, body.block-drag .prosemirror-dropcursor-block, body.block-drag .prosemirror-dropcursor-inline { display: none !important; }
+.editor .block-dragging { opacity: .35; }
+
+/* Copy button on code blocks */
+.editor pre { position: relative; }
+.editor pre .code-copy { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--pop); color: var(--muted); font: 500 11.5px/1.2 var(--font-ui); cursor: pointer; opacity: 0; transition: opacity .15s, color .15s; user-select: none; }
+.editor pre:hover .code-copy, .editor pre .code-copy:focus-visible, .editor pre .code-copy.done { opacity: 1; }
+.editor pre .code-copy:hover { color: var(--fg); }
+.editor pre .code-copy.done { color: var(--accent); }
+@media (hover: none) { .editor pre .code-copy { opacity: 1; } }
+@media print { .editor pre .code-copy { display: none; } }

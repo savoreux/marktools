@@ -5,6 +5,8 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { DEMO_FILES, DEMO_ROOT } from "./demo";
+
+export const DEMO_FOLDER = DEMO_ROOT;
 import { t } from "./i18n";
 
 export type Entry = { name: string; path: string; isDir: boolean; children: Entry[] };
@@ -46,14 +48,35 @@ export async function pickFolder(): Promise<string | null> {
   return typeof picked === "string" ? picked : null;
 }
 
-export async function openWorkspace(path: string): Promise<Entry[]> {
+/** Add a folder to the sidebar; returns its markdown tree. */
+export async function addFolder(path: string): Promise<Entry[]> {
   if (!isTauri()) return demoTree();
-  return invoke<Entry[]>("open_workspace", { path });
+  return invoke<Entry[]>("add_folder", { path });
 }
 
-export async function listWorkspace(): Promise<Entry[]> {
+/** Remove a folder from the sidebar. Nothing on disk changes. */
+export async function removeFolder(path: string): Promise<void> {
+  if (!isTauri()) return;
+  return invoke<void>("remove_folder", { path });
+}
+
+/** Re-scan one open folder. */
+export async function listFolder(path: string): Promise<Entry[]> {
   if (!isTauri()) return demoTree();
-  return invoke<Entry[]>("list_workspace");
+  return invoke<Entry[]>("list_folder", { path });
+}
+
+/** New document with no folder open: native save dialog, then an empty file. Null if cancelled. */
+export async function createDocument(suggestedName: string): Promise<string | null> {
+  if (!isTauri()) return createFile(DEMO_ROOT, suggestedName);
+  return invoke<string | null>("create_document", { suggestedName });
+}
+
+/** Whether `path` lies inside folder `root` (either path separator, case-insensitive like Windows/macOS). */
+export function isInside(root: string, path: string): boolean {
+  const norm = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+  const r = norm(root), p = norm(path);
+  return p === r || p.startsWith(r + "/");
 }
 
 export async function readFile(path: string): Promise<string> {
@@ -79,9 +102,18 @@ export async function createFile(dir: string, name: string): Promise<string> {
   return invoke<string>("create_file", { dir, name });
 }
 
-export async function listSystemFonts(): Promise<string[]> {
-  if (!isTauri()) return ["Arial", "Georgia", "Segoe UI", "Times New Roman", "Verdana"];
-  return invoke<string[]>("list_system_fonts");
+export type FontFamily = { name: string; monospaced: boolean };
+
+export async function listSystemFonts(): Promise<FontFamily[]> {
+  if (!isTauri()) {
+    return [
+      { name: "Arial", monospaced: false }, { name: "Cascadia Code", monospaced: true },
+      { name: "Consolas", monospaced: true }, { name: "Courier New", monospaced: true },
+      { name: "Georgia", monospaced: false }, { name: "Segoe UI", monospaced: false },
+      { name: "Times New Roman", monospaced: false }, { name: "Verdana", monospaced: false },
+    ];
+  }
+  return invoke<FontFamily[]>("list_system_fonts");
 }
 
 export async function setWindowTitle(title: string) {
@@ -141,4 +173,31 @@ export async function onOpenFileRequest(handler: () => void): Promise<() => void
   if (!isTauri()) return () => {};
   const { listen } = await import("@tauri-apps/api/event");
   return listen("open-file", handler);
+}
+
+/* ---------- File actions (sidebar context menu) ---------- */
+/** Move a note to the system trash. */
+export async function trashFile(path: string): Promise<void> {
+  if (!isTauri()) {
+    demo.delete(path);
+    return;
+  }
+  return invoke<void>("trash_file", { path });
+}
+
+/** Copy a note to a place chosen in the save dialog; resolves to the new path or null. */
+export async function saveAs(path: string): Promise<string | null> {
+  if (!isTauri()) {
+    const copy = path.replace(/(\.md|\.markdown)?$/i, " copy.md");
+    demo.set(copy, demo.get(path) ?? "");
+    return copy;
+  }
+  return invoke<string | null>("save_as", { path });
+}
+
+/** Show the file in Explorer / Finder. */
+export async function revealInFolder(path: string): Promise<void> {
+  if (!isTauri()) return;
+  const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
+  await revealItemInDir(path);
 }

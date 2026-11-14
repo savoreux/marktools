@@ -24,6 +24,10 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Consolas, monospace;
   --font-read: var(--font-serif);
   --fs: 18px;
+  /* Check mark drawn on top of --accent: white on dark accents, near-black on light ones. */
+  --check-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E");
+  --check-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1d1d' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E");
+  --check-icon: var(--check-light);
   color-scheme: light;
 }
 
@@ -33,6 +37,7 @@
     --muted: #7A7A7A; --line: #2D2D2D; --accent: #6EA8FE; --accent-soft: rgba(110, 168, 254, .14);
     --sel: rgba(110, 168, 254, .26); --code-bg: rgba(255, 255, 255, .065); --pop: #252525;
     --shadow: 0 12px 32px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .4); --warn: #E0A43A; --danger: #F07A66;
+    --check-icon: var(--check-dark);
     color-scheme: dark;
   }
 }
@@ -60,6 +65,7 @@
 }
 
 :root[data-skin="night"] {
+  --check-icon: var(--check-dark);
   --bg: #191919; --panel: #1F1F1F; --hover: rgba(255, 255, 255, .06); --fg: #D4D4D4; --fg-soft: #B2B2B2;
   --muted: #7A7A7A; --line: #2D2D2D; --accent: #6EA8FE; --accent-soft: rgba(110, 168, 254, .14);
   --sel: rgba(110, 168, 254, .26); --code-bg: rgba(255, 255, 255, .065); --pop: #252525;

@@ -33,3 +33,5 @@ export const IconCodeBlock = () => <Svg><path d="m8 7-5 5 5 5M16 7l5 5-5 5" /></
 export const IconTable = () => <Svg><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 4v16" /></Svg>;
 export const IconDivider = () => <Svg><path d="M4 12h16" /></Svg>;
 export const IconInfo = (p: P) => <Svg size={17} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Svg>;
+export const IconFolderOpen = (p: P) => <Svg size={15} {...p}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1" /><path d="M3 7v10a2 2 0 0 0 2 2h12.5a2 2 0 0 0 1.9-1.4L21.5 12a1.5 1.5 0 0 0-1.4-2H7.6a2 2 0 0 0-1.9 1.4L3 19" /></Svg>;
+export const IconExport = (p: P) => <Svg {...p}><path d="M12 3v12M7 8l5-5 5 5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></Svg>;
