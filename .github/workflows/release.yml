@@ -1,0 +1,113 @@
+# Builds installers for Windows, macOS (Apple Silicon + Intel) and Linux,
+# then attaches them to a *draft* GitHub release for review before publishing.
+#
+# Start it by pushing a version tag:   git tag v0.1.0 && git push origin v0.1.0
+# or from the Actions tab (Run workflow) — it then uses the version in tauri.conf.json.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-version:
+    name: Check tag matches app version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare versions
+        shell: bash
+        run: |
+          pkg=$(node -p "require('./package.json').version")
+          conf=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          cargo=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          echo "package.json=$pkg tauri.conf.json=$conf Cargo.toml=$cargo"
+          if [ "$pkg" != "$conf" ] || [ "$pkg" != "$cargo" ]; then
+            echo "::error::Versions differ. Update package.json, src-tauri/tauri.conf.json and src-tauri/Cargo.toml together."
+            exit 1
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$pkg" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match app version v$pkg."
+            exit 1
+          fi
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: check-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            platform: windows-latest
+            args: ""
+          - name: macOS Apple Silicon
+            platform: macos-latest
+            args: "--target aarch64-apple-darwin"
+          - name: macOS Intel
+            platform: macos-latest
+            args: "--target x86_64-apple-darwin"
+          - name: Linux
+            platform: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system libraries
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Marktools v__VERSION__"
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+          releaseBody: |
+            ## Download
+
+            | Platform | File |
+            | --- | --- |
+            | Windows | `Marktools_*_x64-setup.exe` (recommended) or `.msi` |
+            | macOS, Apple Silicon (M1 and newer) | `Marktools_*_aarch64.dmg` |
+            | macOS, Intel | `Marktools_*_x64.dmg` |
+            | Linux | `.AppImage` (any distro), `.deb` (Ubuntu/Debian) or `.rpm` (Fedora) |
+
+            ## First launch
+
+            These builds are not code-signed yet, so your system will warn you once:
+
+            - **Windows:** on "Windows protected your PC", click **More info → Run anyway**.
+            - **macOS:** if it says the app "is damaged" or "can't be opened", run
+              `xattr -cr /Applications/Marktools.app` in Terminal, then open it again.
+            - **Linux (AppImage):** `chmod +x Marktools_*.AppImage`, then run it.

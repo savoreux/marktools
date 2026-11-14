@@ -38,7 +38,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
     <div className="pscrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="about" role="dialog" aria-modal="true" aria-labelledby="about-title">
         <div className="about-head">
-          <span className="about-mark" aria-hidden="true">M</span>
+          <span className="about-mark" aria-hidden="true">MT</span>
           <div>
             <h2 id="about-title">Marktools</h2>
             <div className="about-version">{t("about.version", { v: __APP_VERSION__ })}</div>
