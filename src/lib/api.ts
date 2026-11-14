@@ -5,6 +5,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { DEMO_FILES, DEMO_ROOT } from "./demo";
+import { t } from "./i18n";
 
 export type Entry = { name: string; path: string; isDir: boolean; children: Entry[] };
 
@@ -41,7 +42,7 @@ function demoTree(): Entry[] {
 export async function pickFolder(): Promise<string | null> {
   if (!isTauri()) return DEMO_ROOT;
   const { open } = await import("@tauri-apps/plugin-dialog");
-  const picked = await open({ directory: true, multiple: false, title: "Pilih folder catatan" });
+  const picked = await open({ directory: true, multiple: false, title: t("dialog.pickFolder") });
   return typeof picked === "string" ? picked : null;
 }
 
@@ -108,4 +109,22 @@ export function relativeParts(root: string, path: string): string[] {
 }
 export function flattenFiles(tree: Entry[]): Entry[] {
   return tree.flatMap((e) => (e.isDir ? flattenFiles(e.children) : [e]));
+}
+
+/* ---------- About / updates ---------- */
+export type UpdateInfo = { current: string; latest: string; hasUpdate: boolean; url: string };
+
+export async function checkForUpdate(): Promise<UpdateInfo> {
+  if (!isTauri()) throw { code: "desktop_only" };
+  return invoke<UpdateInfo>("check_for_update");
+}
+
+/** Open a web link in the user's default browser. */
+export async function openExternal(url: string) {
+  if (!isTauri()) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
+  const { openUrl } = await import("@tauri-apps/plugin-opener");
+  await openUrl(url);
 }

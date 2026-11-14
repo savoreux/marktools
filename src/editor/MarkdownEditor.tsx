@@ -8,6 +8,7 @@ import { TableKit } from "@tiptap/extension-table";
 import { CharacterCount, Focus, Placeholder } from "@tiptap/extensions";
 import { SlashCommand } from "./slashCommand";
 import { IconCode, IconQuote } from "../components/Icons";
+import { t } from "../lib/i18n";
 
 type Props = {
   /** Changes when another file is opened; the editor is rebuilt for it. */
@@ -29,7 +30,7 @@ function extensions() {
     TableKit.configure({ table: { resizable: false } }),
     Placeholder.configure({
       placeholder: ({ node }) =>
-        node.type.name === "heading" ? `Heading ${node.attrs.level}` : "Ketik '/' untuk perintah…",
+        node.type.name === "heading" ? t("editor.heading", { n: node.attrs.level }) : t("editor.placeholder"),
     }),
     CharacterCount,
     Focus.configure({ className: "has-focus", mode: "shallowest" }),
@@ -47,7 +48,7 @@ export function MarkdownEditor({ docKey, initialMarkdown, editable, focusMode, s
       content: initialMarkdown,
       contentType: "markdown",
       editable,
-      editorProps: { attributes: { spellcheck: "false", "aria-label": "Editor dokumen" } },
+      editorProps: { attributes: { spellcheck: "false", "aria-label": t("editor.label") } },
       onUpdate: ({ editor }) => onChangeRef.current(editor.getMarkdown()),
     },
     [docKey],
@@ -98,16 +99,16 @@ function FormatBubble({ editor }: { editor: Editor }) {
   return (
     <BubbleMenu editor={editor} className="bubble" shouldShow={({ editor: e, state: s }) =>
       e.isEditable && !s.selection.empty && !e.isActive("codeBlock")}>
-      <button className={state.bold ? "on" : ""} title="Tebal (Ctrl+B)" onMouseDown={run(() => chain().toggleBold().run())}><b>B</b></button>
-      <button className={state.italic ? "on" : ""} title="Miring (Ctrl+I)" onMouseDown={run(() => chain().toggleItalic().run())}>
+      <button className={state.bold ? "on" : ""} title={t("bubble.bold")} onMouseDown={run(() => chain().toggleBold().run())}><b>B</b></button>
+      <button className={state.italic ? "on" : ""} title={t("bubble.italic")} onMouseDown={run(() => chain().toggleItalic().run())}>
         <i style={{ fontFamily: "var(--font-serif)" }}>I</i>
       </button>
-      <button className={state.strike ? "on" : ""} title="Coret" onMouseDown={run(() => chain().toggleStrike().run())}><s>S</s></button>
-      <button className={state.code ? "on" : ""} title="Kode inline (Ctrl+E)" onMouseDown={run(() => chain().toggleCode().run())}><IconCode /></button>
+      <button className={state.strike ? "on" : ""} title={t("bubble.strike")} onMouseDown={run(() => chain().toggleStrike().run())}><s>S</s></button>
+      <button className={state.code ? "on" : ""} title={t("bubble.code")} onMouseDown={run(() => chain().toggleCode().run())}><IconCode /></button>
       <span className="sep" />
-      <button className={state.h2 ? "on" : ""} title="Heading 2" style={{ fontSize: 12.5, fontWeight: 600 }}
+      <button className={state.h2 ? "on" : ""} title={t("bubble.h2")} style={{ fontSize: 12.5, fontWeight: 600 }}
         onMouseDown={run(() => chain().toggleHeading({ level: 2 }).run())}>H2</button>
-      <button className={state.quote ? "on" : ""} title="Kutipan" onMouseDown={run(() => chain().toggleBlockquote().run())}><IconQuote /></button>
+      <button className={state.quote ? "on" : ""} title={t("bubble.quote")} onMouseDown={run(() => chain().toggleBlockquote().run())}><IconQuote /></button>
     </BubbleMenu>
   );
 }

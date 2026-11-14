@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
-import type { SlashItem } from "./slashItems";
+import { slashDesc, slashTitle, type SlashItem } from "./slashItems";
+import { t } from "../lib/i18n";
 
 export type SlashMenuProps = SuggestionProps<SlashItem, SlashItem>;
 export type SlashMenuHandle = { onKeyDown: (props: SuggestionKeyDownProps) => boolean };
@@ -26,9 +27,9 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
 
   let group = "";
   return (
-    <div className="menu" ref={listRef} role="listbox" aria-label="Perintah blok">
+    <div className="menu" ref={listRef} role="listbox" aria-label={t("slash.label")}>
       {items.map((item, i) => {
-        const header = item.group !== group ? (group = item.group) : null;
+        const header = item.group !== group ? t((group = item.group) as SlashItem["group"]) : null;
         return (
           <div key={item.id}>
             {header && <div className="group">{header}</div>}
@@ -40,14 +41,14 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
               onMouseDown={(e) => { e.preventDefault(); command(item); }}
             >
               <span className="ico">{item.icon}</span>
-              <span className="tx"><span className="t">{item.title}</span><span className="d">{item.desc}</span></span>
+              <span className="tx"><span className="t">{slashTitle(item)}</span><span className="d">{slashDesc(item)}</span></span>
               {item.md && <kbd>{item.md}</kbd>}
             </div>
           </div>
         );
       })}
-      {!items.length && <div className="empty">Tidak ada perintah untuk “{query}”</div>}
-      <div className="foot"><span>↑↓ pilih</span><span>↵ pakai</span><span>esc tutup</span></div>
+      {!items.length && <div className="empty">{t("slash.none", { q: query })}</div>}
+      <div className="foot"><span>{t("slash.select")}</span><span>{t("slash.apply")}</span><span>{t("slash.close")}</span></div>
     </div>
   );
 });

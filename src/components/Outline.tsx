@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import type { Editor } from "@tiptap/react";
+import { t } from "../lib/i18n";
 
 type Heading = { level: number; text: string; pos: number };
 
@@ -15,7 +16,7 @@ export function Outline({ editor, scrollerRef }: { editor: Editor | null; scroll
       const list: Heading[] = [];
       editor.state.doc.forEach((node, offset) => {
         if (node.type.name === "heading" && node.attrs.level <= 3) {
-          list.push({ level: node.attrs.level, text: node.textContent.trim() || "Tanpa judul", pos: offset });
+          list.push({ level: node.attrs.level, text: node.textContent.trim() || t("untitled"), pos: offset });
         }
       });
       setHeads(list);
@@ -53,8 +54,8 @@ export function Outline({ editor, scrollerRef }: { editor: Editor | null; scroll
   };
 
   return (
-    <nav className="outline" aria-label="Daftar isi">
-      <div className="otitle">Di halaman ini</div>
+    <nav className="outline" aria-label={t("outline.label")}>
+      <div className="otitle">{t("outline.title")}</div>
       {heads.map((h, i) => (
         <button key={`${h.pos}`} className={`oitem l${h.level}${i === active ? " on" : ""}`} onClick={() => jump(h)} title={h.text}>
           {h.text}

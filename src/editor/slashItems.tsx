@@ -3,14 +3,16 @@ import type { ReactNode } from "react";
 import {
   IconBullets, IconCodeBlock, IconDivider, IconNumbers, IconQuoteBlock, IconTable, IconText, IconTodo,
 } from "../components/Icons";
+import { t, type MsgKey } from "../lib/i18n";
 
 export type SlashItem = {
   id: string;
-  group: string;
-  title: string;
-  desc: string;
+  group: MsgKey;
+  /** Translation key for the title; the description uses `${key}.d`. */
+  key: MsgKey;
   /** The markdown the block turns into, shown as a hint. */
   md: string;
+  /** Extra search words in both languages. */
   keywords: string;
   icon: ReactNode;
   run: (editor: Editor, range: Range) => void;
@@ -19,31 +21,34 @@ export type SlashItem = {
 const at = (editor: Editor, range: Range) => editor.chain().focus().deleteRange(range);
 
 export const SLASH_ITEMS: SlashItem[] = [
-  { id: "p", group: "Dasar", title: "Teks", desc: "Paragraf biasa", md: "", keywords: "text teks paragraf p",
+  { id: "p", group: "slash.g.basic", key: "slash.p", md: "", keywords: "text paragraph teks paragraf p",
     icon: <IconText />, run: (e, r) => at(e, r).setParagraph().run() },
-  { id: "h1", group: "Dasar", title: "Heading 1", desc: "Judul bagian besar", md: "#", keywords: "h1 heading judul",
+  { id: "h1", group: "slash.g.basic", key: "slash.h1", md: "#", keywords: "h1 heading title judul",
     icon: "H1", run: (e, r) => at(e, r).setNode("heading", { level: 1 }).run() },
-  { id: "h2", group: "Dasar", title: "Heading 2", desc: "Subjudul", md: "##", keywords: "h2 heading subjudul",
+  { id: "h2", group: "slash.g.basic", key: "slash.h2", md: "##", keywords: "h2 heading subheading subjudul",
     icon: "H2", run: (e, r) => at(e, r).setNode("heading", { level: 2 }).run() },
-  { id: "h3", group: "Dasar", title: "Heading 3", desc: "Subjudul kecil", md: "###", keywords: "h3 heading subjudul",
+  { id: "h3", group: "slash.g.basic", key: "slash.h3", md: "###", keywords: "h3 heading subheading subjudul",
     icon: "H3", run: (e, r) => at(e, r).setNode("heading", { level: 3 }).run() },
-  { id: "ul", group: "Daftar", title: "Daftar poin", desc: "Daftar tanpa urutan", md: "-", keywords: "ul bullet list daftar poin",
+  { id: "ul", group: "slash.g.lists", key: "slash.ul", md: "-", keywords: "ul bullet list daftar poin",
     icon: <IconBullets />, run: (e, r) => at(e, r).toggleBulletList().run() },
-  { id: "ol", group: "Daftar", title: "Daftar bernomor", desc: "Daftar berurutan", md: "1.", keywords: "ol number nomor list daftar",
+  { id: "ol", group: "slash.g.lists", key: "slash.ol", md: "1.", keywords: "ol numbered ordered list daftar nomor",
     icon: <IconNumbers />, run: (e, r) => at(e, r).toggleOrderedList().run() },
-  { id: "todo", group: "Daftar", title: "Daftar tugas", desc: "Lacak pekerjaan dengan checkbox", md: "[ ]", keywords: "todo task tugas checkbox ceklis",
+  { id: "todo", group: "slash.g.lists", key: "slash.todo", md: "[ ]", keywords: "todo task checkbox checklist tugas",
     icon: <IconTodo />, run: (e, r) => at(e, r).toggleTaskList().run() },
-  { id: "quote", group: "Blok", title: "Kutipan", desc: "Kutip tulisan orang lain", md: ">", keywords: "quote kutipan blockquote",
+  { id: "quote", group: "slash.g.blocks", key: "slash.quote", md: ">", keywords: "quote blockquote kutipan",
     icon: <IconQuoteBlock />, run: (e, r) => at(e, r).setParagraph().toggleBlockquote().run() },
-  { id: "code", group: "Blok", title: "Blok kode", desc: "Kode dengan huruf monospace", md: "```", keywords: "code kode pre snippet",
+  { id: "code", group: "slash.g.blocks", key: "slash.code", md: "```", keywords: "code pre snippet kode",
     icon: <IconCodeBlock />, run: (e, r) => at(e, r).setCodeBlock().run() },
-  { id: "table", group: "Blok", title: "Tabel", desc: "Tabel 3 kolom", md: "|", keywords: "table tabel",
+  { id: "table", group: "slash.g.blocks", key: "slash.table", md: "|", keywords: "table grid tabel",
     icon: <IconTable />, run: (e, r) => at(e, r).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
-  { id: "hr", group: "Blok", title: "Pembatas", desc: "Garis pemisah antar bagian", md: "---", keywords: "hr divider pembatas garis",
+  { id: "hr", group: "slash.g.blocks", key: "slash.hr", md: "---", keywords: "hr divider rule line pembatas garis",
     icon: <IconDivider />, run: (e, r) => at(e, r).setHorizontalRule().run() },
 ];
 
+export const slashTitle = (item: SlashItem) => t(item.key);
+export const slashDesc = (item: SlashItem) => t(`${item.key}.d` as MsgKey);
+
 export function filterSlashItems(query: string): SlashItem[] {
   const q = query.toLowerCase().trim();
-  return SLASH_ITEMS.filter((i) => !q || i.title.toLowerCase().includes(q) || i.keywords.includes(q));
+  return SLASH_ITEMS.filter((i) => !q || slashTitle(i).toLowerCase().includes(q) || i.keywords.includes(q));
 }

@@ -45,6 +45,20 @@
   color-scheme: light;
 }
 
+/* Custom: the user picks --bg, --fg and --accent (set inline on <html>); everything else derives from them. */
+:root[data-skin="custom"] {
+  --panel: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --hover: color-mix(in srgb, var(--fg) 7%, transparent);
+  --fg-soft: color-mix(in srgb, var(--fg) 78%, var(--bg));
+  --muted: color-mix(in srgb, var(--fg) 52%, var(--bg));
+  --line: color-mix(in srgb, var(--fg) 13%, var(--bg));
+  --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
+  --sel: color-mix(in srgb, var(--accent) 26%, transparent);
+  --code-bg: color-mix(in srgb, var(--fg) 6.5%, transparent);
+  --pop: color-mix(in srgb, var(--fg) 3%, var(--bg));
+  --shadow: 0 12px 32px color-mix(in srgb, var(--fg) 16%, transparent), 0 2px 6px color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
 :root[data-skin="night"] {
   --bg: #191919; --panel: #1F1F1F; --hover: rgba(255, 255, 255, .06); --fg: #D4D4D4; --fg-soft: #B2B2B2;
   --muted: #7A7A7A; --line: #2D2D2D; --accent: #6EA8FE; --accent-soft: rgba(110, 168, 254, .14);

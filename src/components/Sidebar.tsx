@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Entry } from "../lib/api";
-import { IconChevron, IconFile, IconFolder, IconPlus, IconSearch } from "./Icons";
+import { t } from "../lib/i18n";
+import { IconChevron, IconFile, IconFolder, IconInfo, IconPlus, IconSearch } from "./Icons";
 
 type Props = {
   folderName: string | null;
@@ -11,9 +12,10 @@ type Props = {
   onPickFolder: () => void;
   onNewDoc: () => void;
   onSearch: () => void;
+  onAbout: () => void;
 };
 
-export function Sidebar({ folderName, folderPath, tree, activePath, onOpenFile, onPickFolder, onNewDoc, onSearch }: Props) {
+export function Sidebar({ folderName, folderPath, tree, activePath, onOpenFile, onPickFolder, onNewDoc, onSearch, onAbout }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const toggle = (path: string) =>
     setCollapsed((prev) => {
@@ -40,29 +42,32 @@ export function Sidebar({ folderName, folderPath, tree, activePath, onOpenFile, 
 
   return (
     <>
-      <button className="ws" onClick={onPickFolder} title="Ganti folder (Ctrl+O)">
+      <button className="ws" onClick={onPickFolder} title={t("ws.change")}>
         <span className="ws-mark" aria-hidden="true">{(folderName ?? "M").charAt(0).toUpperCase()}</span>
         <span className="ws-text">
-          <span className="ws-name" style={{ display: "block" }}>{folderName ?? "Belum ada folder"}</span>
-          <span className="ws-path" style={{ display: "block" }}>{folderPath ?? "Klik untuk membuka folder"}</span>
+          <span className="ws-name" style={{ display: "block" }}>{folderName ?? t("ws.none")}</span>
+          <span className="ws-path" style={{ display: "block" }}>{folderPath ?? t("ws.clickToOpen")}</span>
         </span>
       </button>
       <button className="search" onClick={onSearch}>
-        <IconSearch />Cari atau perintah<kbd>Ctrl K</kbd>
+        <IconSearch />{t("search")}<kbd>Ctrl K</kbd>
       </button>
-      <nav className="tree" aria-label="Berkas">
-        {folderPath && tree.length > 0 && <div className="tlabel">Dokumen</div>}
-        {folderPath && tree.length === 0 && (
-          <div className="tree-empty">Belum ada file .md di folder ini. Buat dokumen pertama Anda di bawah.</div>
-        )}
+      <nav className="tree" aria-label={t("tree.label")}>
+        {folderPath && tree.length > 0 && <div className="tlabel">{t("tree.docs")}</div>}
+        {folderPath && tree.length === 0 && <div className="tree-empty">{t("tree.empty")}</div>}
         {!folderPath && (
-          <button className="file" onClick={onPickFolder}><IconFolder /><span>Buka folder…</span></button>
+          <button className="file" onClick={onPickFolder}><IconFolder /><span>{t("tree.openFolder")}</span></button>
         )}
         {render(tree)}
       </nav>
-      <button className="newdoc" onClick={onNewDoc} disabled={!folderPath} title="Dokumen baru (Ctrl+N)">
-        <IconPlus />Dokumen baru
-      </button>
+      <div className="side-foot">
+        <button className="newdoc" onClick={onNewDoc} disabled={!folderPath} title={t("newDoc.title")}>
+          <IconPlus />{t("newDoc")}
+        </button>
+        <button className="iconbtn" onClick={onAbout} aria-label={t("cmd.about")} title={t("cmd.about")}>
+          <IconInfo />
+        </button>
+      </div>
     </>
   );
 }

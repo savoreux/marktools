@@ -11,7 +11,9 @@ Notes stay plain `.md` files in a folder you choose — no account, no cloud, no
 - **Focus mode** dims everything but the current block and keeps the caret centred; **Zen mode** goes fullscreen with no UI
 - **Command palette** (`Ctrl+K`) to jump between files and run any command
 - **Outline** of the current document on wide windows
-- **Themes** — Auto (follows the OS), Paper, Sepia, Night
+- **Themes** — Auto (follows the OS), Paper, Sepia, Night, or **Custom**: pick background, text and accent colours and the rest of the palette is derived, with a live contrast check
+- **Languages** — English (default) and Bahasa Indonesia
+- **About** dialog with update check against GitHub releases (`src-tauri/src/update.rs`)
 - **Any installed font** for writing, plus bundled Literata, Inter and JetBrains Mono
 - Autosave with atomic writes
 

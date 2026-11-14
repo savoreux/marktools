@@ -4,12 +4,14 @@ import {
   baseName, createFile, dirName, flattenFiles, isTauri, listWorkspace, openWorkspace, pickFolder, readFile,
   relativeParts, setFullscreen, setWindowTitle, writeFile, type Entry,
 } from "./lib/api";
-import { applyPrefs, loadPrefs, savePrefs, type Prefs } from "./lib/prefs";
+import { applyPrefs, loadPrefs, savePrefs, type Prefs, type Skin } from "./lib/prefs";
+import { errorText, setLang, t, type MsgKey } from "./lib/i18n";
 import { highlightMarkdown } from "./lib/highlight";
 import { MarkdownEditor } from "./editor/MarkdownEditor";
 import { Sidebar } from "./components/Sidebar";
 import { AppearancePanel } from "./components/AppearancePanel";
 import { CommandPalette, type PaletteItem } from "./components/CommandPalette";
+import { AboutDialog } from "./components/AboutDialog";
 import { Outline } from "./components/Outline";
 import { IconChevronRight, IconFile, IconFocus, IconSidebar, IconZen } from "./components/Icons";
 
@@ -22,6 +24,9 @@ const isNarrow = () => window.matchMedia("(max-width: 820px)").matches;
 
 export default function App() {
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+  // Set before children render so every t() call uses the chosen language.
+  setLang(prefs.lang);
+
   const [root, setRoot] = useState<string | null>(null);
   const [tree, setTree] = useState<Entry[]>([]);
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -30,6 +35,7 @@ export default function App() {
   const [zen, setZen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [words, setWords] = useState(0);
   const [source, setSource] = useState("");
@@ -48,7 +54,7 @@ export default function App() {
   const notify = useCallback((msg: string) => {
     setToast(msg);
     window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2200);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2400);
   }, []);
 
   /* ---------- Saving ---------- */
@@ -62,7 +68,7 @@ export default function App() {
       if (!pending.current) setSaveState("saved");
     } catch (e) {
       setSaveState("error");
-      notify(`Gagal menyimpan: ${String(e)}`);
+      notify(t("toast.saveFailed", { e: errorText(e) }));
     }
   }, [notify]);
 
@@ -93,7 +99,7 @@ export default function App() {
       scrollerRef.current?.scrollTo({ top: 0 });
       document.body.classList.remove("nav-open");
     } catch (e) {
-      notify(`Tidak bisa membuka file: ${String(e)}`);
+      notify(t("toast.openFailed", { e: errorText(e) }));
     }
   }, [flush, notify, update]);
 
@@ -106,12 +112,12 @@ export default function App() {
       update({ folder });
       const files = flattenFiles(entries);
       const first = files.find((f) => f.path === preferFile)
-        ?? files.find((f) => /^(readme|index|selamat datang)\.md$/i.test(f.name))
+        ?? files.find((f) => /^(readme|index|welcome)\.md$/i.test(f.name))
         ?? files[0];
       if (first) await openFile(first.path);
       else setDoc(null);
     } catch (e) {
-      setLoadError(`Folder tidak bisa dibuka: ${String(e)}`);
+      setLoadError(t("toast.folderFailed", { e: errorText(e) }));
       update({ folder: null });
     }
   }, [openFile, update]);
@@ -126,12 +132,12 @@ export default function App() {
     await flush();
     try {
       const dir = doc ? dirName(doc.path) : root;
-      const path = await createFile(dir, "Tanpa judul");
+      const path = await createFile(dir, t("untitled"));
       setTree(await listWorkspace());
       await openFile(path);
       setMode("write");
     } catch (e) {
-      notify(`Tidak bisa membuat dokumen: ${String(e)}`);
+      notify(t("toast.createFailed", { e: errorText(e) }));
     }
   }, [root, doc, flush, openFile, notify]);
 
@@ -168,13 +174,13 @@ export default function App() {
     setZen((z) => {
       const next = on ?? !z;
       void setFullscreen(next);
-      if (next) notify("Mode zen aktif. Tekan Esc untuk keluar");
+      if (next) notify(t("zen.on"));
       return next;
     });
   }, [notify]);
 
   const toggleFocus = useCallback(() => {
-    setFocusMode((f) => { notify(f ? "Mode fokus mati" : "Mode fokus aktif"); return !f; });
+    setFocusMode((f) => { notify(t(f ? "focus.off" : "focus.on")); return !f; });
   }, [notify]);
 
   useEffect(() => { document.body.classList.toggle("zen", zen); }, [zen]);
@@ -214,67 +220,70 @@ export default function App() {
   /* ---------- Command palette ---------- */
   const paletteItems = useMemo<PaletteItem[]>(() => {
     const files = flattenFiles(tree).map((f) => ({
-      group: "Dokumen",
+      group: t("palette.docs"),
       title: f.name.replace(/\.(md|markdown)$/i, ""),
       hint: root ? relativeParts(root, f.path).slice(0, -1).join(" / ") : "",
       icon: <IconFile />,
       run: () => void openFile(f.path),
     }));
-    const act = (title: string, run: () => void, hint = ""): PaletteItem => ({ group: "Perintah", title, hint, icon: <IconChevronRight />, run });
+    const act = (title: string, run: () => void, hint = ""): PaletteItem =>
+      ({ group: t("palette.cmds"), title, hint, icon: <IconChevronRight />, run });
+    const theme = (skin: Skin) => act(t("cmd.theme", { name: t(`skin.${skin}` as MsgKey) }), () => update({ skin }));
     return [
       ...files,
-      act("Dokumen baru", () => void newDoc(), "Ctrl+N"),
-      act("Buka folder lain", () => void chooseFolder(), "Ctrl+O"),
-      act("Mode tulis", () => switchMode("write")),
-      act("Mode baca", () => switchMode("read")),
-      act("Lihat sumber markdown", () => switchMode("source")),
-      act("Nyalakan atau matikan mode fokus", toggleFocus),
-      act("Masuk mode zen", () => toggleZen(true), "Esc untuk keluar"),
-      act("Tema otomatis (ikuti sistem)", () => update({ skin: "auto" })),
-      act("Tema Paper", () => update({ skin: "paper" })),
-      act("Tema Sepia", () => update({ skin: "sepia" })),
-      act("Tema Night", () => update({ skin: "night" })),
-      act("Tampilkan atau sembunyikan sidebar", toggleSidebar, "Ctrl+\\"),
+      act(t("newDoc"), () => void newDoc(), "Ctrl+N"),
+      act(t("cmd.openFolder"), () => void chooseFolder(), "Ctrl+O"),
+      act(t("cmd.write"), () => switchMode("write")),
+      act(t("cmd.read"), () => switchMode("read")),
+      act(t("cmd.source"), () => switchMode("source")),
+      act(t("cmd.focus"), toggleFocus),
+      act(t("cmd.zen"), () => toggleZen(true), t("cmd.zenHint")),
+      theme("auto"), theme("paper"), theme("sepia"), theme("night"), theme("custom"),
+      act("Language: English", () => { update({ lang: "en" }); }),
+      act("Bahasa: Indonesia", () => { update({ lang: "id" }); }),
+      act(t("cmd.sidebar"), toggleSidebar, "Ctrl+\\"),
+      act(t("cmd.about"), () => setAboutOpen(true)),
     ];
-  }, [tree, root, openFile, newDoc, chooseFolder, switchMode, toggleFocus, toggleZen, update, toggleSidebar]);
+    // prefs.lang is listed so labels are rebuilt when the language changes.
+  }, [tree, root, openFile, newDoc, chooseFolder, switchMode, toggleFocus, toggleZen, update, toggleSidebar, prefs.lang]);
 
   /* ---------- Render ---------- */
   const minutes = Math.max(1, Math.round(words / 200));
   const ring = 50.27 * (1 - Math.min(1, words / GOAL));
+  const modeLabel: Record<Mode, MsgKey> = { write: "mode.write", read: "mode.read", source: "mode.source" };
 
   return (
     <div className="app">
       <aside className="sidebar">
         <Sidebar folderName={folderName} folderPath={root} tree={tree} activePath={doc?.path ?? null}
           onOpenFile={(p) => void openFile(p)} onPickFolder={() => void chooseFolder()}
-          onNewDoc={() => void newDoc()} onSearch={() => { document.body.classList.remove("nav-open"); setPaletteOpen(true); }} />
+          onNewDoc={() => void newDoc()} onAbout={() => setAboutOpen(true)}
+          onSearch={() => { document.body.classList.remove("nav-open"); setPaletteOpen(true); }} />
       </aside>
       <div className="scrim" onClick={() => document.body.classList.remove("nav-open")} />
 
       <main className="main">
         <header className="topbar">
-          <button className="iconbtn" onClick={toggleSidebar} aria-label="Tampilkan atau sembunyikan sidebar" title="Sidebar (Ctrl+\)">
+          <button className="iconbtn" onClick={toggleSidebar} aria-label={t("sidebar.toggle")} title={t("sidebar.toggleTitle")}>
             <IconSidebar />
           </button>
           <div className="crumb">
             {folderName && <>{[folderName, ...crumbParts].join(" / ")} / </>}
             <b>{fileName ?? "Marktools"}</b>
           </div>
-          <div className="seg" role="group" aria-label="Mode">
+          <div className="seg" role="group" aria-label={t("mode.group")}>
             {(["write", "read", "source"] as Mode[]).map((m) => (
-              <button key={m} aria-pressed={mode === m} onClick={() => switchMode(m)} disabled={!doc}>
-                {m === "write" ? "Tulis" : m === "read" ? "Baca" : "Sumber"}
-              </button>
+              <button key={m} aria-pressed={mode === m} onClick={() => switchMode(m)} disabled={!doc}>{t(modeLabel[m])}</button>
             ))}
           </div>
-          <button className="iconbtn" aria-pressed={focusMode} onClick={toggleFocus} aria-label="Mode fokus" title="Mode fokus: redupkan paragraf lain">
+          <button className="iconbtn" aria-pressed={focusMode} onClick={toggleFocus} aria-label={t("focus.label")} title={t("focus.title")}>
             <IconFocus />
           </button>
-          <button className="iconbtn" aria-pressed={zen} onClick={() => toggleZen()} aria-label="Mode zen" title="Mode zen: layar penuh tanpa UI">
+          <button className="iconbtn" aria-pressed={zen} onClick={() => toggleZen()} aria-label={t("zen.label")} title={t("zen.title")}>
             <IconZen />
           </button>
           <div className="popwrap">
-            <button className="iconbtn aa" aria-expanded={panelOpen} onClick={() => setPanelOpen((o) => !o)} title="Tampilan">Aa</button>
+            <button className="iconbtn aa" aria-expanded={panelOpen} onClick={() => setPanelOpen((o) => !o)} title={t("appearance")}>Aa</button>
             {panelOpen && <AppearancePanel prefs={prefs} update={update} />}
           </div>
         </header>
@@ -289,7 +298,7 @@ export default function App() {
               </div>
               {mode === "source" && (
                 <div>
-                  <p className="source-note">Isi file <code>{fileName}</code> di disk, persis seperti yang dibaca aplikasi lain.</p>
+                  <p className="source-note">{t("source.before")} <code>{fileName}</code> {t("source.after")}</p>
                   <pre className="source" dangerouslySetInnerHTML={{ __html: highlightMarkdown(source) }} />
                 </div>
               )}
@@ -297,15 +306,11 @@ export default function App() {
           ) : (
             <div className="welcome">
               <h1>Marktools</h1>
-              <p>
-                {root
-                  ? "Pilih dokumen di sidebar, atau buat dokumen baru untuk mulai menulis."
-                  : "Buka folder berisi catatan markdown Anda. Semua tulisan tetap tersimpan sebagai file .md biasa di folder itu."}
-              </p>
+              <p>{t(root ? "welcome.pick" : "welcome.noFolder")}</p>
               {root
-                ? <button className="btn" onClick={() => void newDoc()}>Dokumen baru</button>
-                : <button className="btn" onClick={() => void chooseFolder()}>Buka folder</button>}
-              <div className="hint">Ctrl+O buka folder · Ctrl+K cari · Ctrl+N dokumen baru</div>
+                ? <button className="btn" onClick={() => void newDoc()}>{t("newDoc")}</button>
+                : <button className="btn" onClick={() => void chooseFolder()}>{t("welcome.openFolder")}</button>}
+              <div className="hint">{t("welcome.hint")}</div>
               {loadError && <div className="loaderr">{loadError}</div>}
             </div>
           )}
@@ -316,12 +321,12 @@ export default function App() {
         <footer className="status">
           <span className={`save ${saveState === "saving" ? "saving" : saveState === "error" ? "error" : ""}`}>
             <span className="dot" />
-            {!doc ? "Tidak ada dokumen" : saveState === "saving" ? "Menyimpan…" : saveState === "error" ? "Gagal menyimpan" : "Tersimpan"}
+            {!doc ? t("status.noDoc") : t(saveState === "saving" ? "status.saving" : saveState === "error" ? "status.error" : "status.saved")}
           </span>
           {doc && <>
-            <span>{words.toLocaleString("id-ID")} kata</span>
-            <span className="readtime">{minutes} menit baca</span>
-            <span className="goal" title={`Target menulis: ${GOAL} kata`}>
+            <span>{t("status.words", { n: words.toLocaleString(prefs.lang) })}</span>
+            <span className="readtime">{t("status.read", { n: minutes })}</span>
+            <span className="goal" title={t("status.goal", { n: GOAL })}>
               <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true">
                 <circle cx="10" cy="10" r="8" style={{ fill: "none", stroke: "var(--line)", strokeWidth: 2.6 }} />
                 <circle cx="10" cy="10" r="8" transform="rotate(-90 10 10)"
@@ -334,6 +339,7 @@ export default function App() {
       </main>
 
       {paletteOpen && <CommandPalette items={paletteItems} onClose={() => setPaletteOpen(false)} />}
+      {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );

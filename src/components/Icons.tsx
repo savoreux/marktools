@@ -32,3 +32,4 @@ export const IconQuoteBlock = () => <Svg><path d="M5 5v14M10 8h9M10 12h9M10 16h6
 export const IconCodeBlock = () => <Svg><path d="m8 7-5 5 5 5M16 7l5 5-5 5" /></Svg>;
 export const IconTable = () => <Svg><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 4v16" /></Svg>;
 export const IconDivider = () => <Svg><path d="M4 12h16" /></Svg>;
+export const IconInfo = (p: P) => <Svg size={17} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Svg>;

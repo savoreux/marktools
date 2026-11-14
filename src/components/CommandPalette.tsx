@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { t } from "../lib/i18n";
 
 export type PaletteItem = { group: string; title: string; hint?: string; icon: ReactNode; run: () => void };
 
@@ -43,9 +44,9 @@ export function CommandPalette({ items, onClose }: Props) {
   let group = "";
   return (
     <div className="pscrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="palette" role="dialog" aria-label="Cari dokumen atau perintah">
-        <input autoFocus placeholder="Cari dokumen atau perintah…" value={query}
-          onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown} aria-label="Cari dokumen atau perintah" />
+      <div className="palette" role="dialog" aria-label={t("palette.placeholder")}>
+        <input autoFocus placeholder={t("palette.placeholder")} value={query}
+          onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown} aria-label={t("palette.placeholder")} />
         <div className="plist" ref={listRef} role="listbox">
           {filtered.map((item, i) => {
             const header = item.group !== group ? (group = item.group) : null;
@@ -59,7 +60,7 @@ export function CommandPalette({ items, onClose }: Props) {
               </div>
             );
           })}
-          {!filtered.length && <div className="empty">Tidak ada dokumen atau perintah yang cocok</div>}
+          {!filtered.length && <div className="empty">{t("palette.empty")}</div>}
         </div>
       </div>
     </div>
