@@ -128,3 +128,17 @@ export async function openExternal(url: string) {
   const { openUrl } = await import("@tauri-apps/plugin-opener");
   await openUrl(url);
 }
+
+/* ---------- Files opened from the OS (double-click, "Open with") ---------- */
+/** Returns and clears the file the OS asked us to open, if any. */
+export async function takePendingOpen(): Promise<string | null> {
+  if (!isTauri()) return null;
+  return invoke<string | null>("take_pending_open");
+}
+
+/** Calls `handler` whenever the OS hands Marktools another file while it is running. */
+export async function onOpenFileRequest(handler: () => void): Promise<() => void> {
+  if (!isTauri()) return () => {};
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen("open-file", handler);
+}

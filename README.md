@@ -6,7 +6,7 @@ Notes stay plain `.md` files in a folder you choose — no account, no cloud, no
 ## Features (v0.1)
 
 - **Notion-style slash menu** — type `/` for headings, lists, task lists, quotes, code blocks, tables and dividers
-- **Markdown shortcuts** — `# `, `- `, `[ ] `, `> `, ` ``` ` turn into blocks as you type
+- **Markdown shortcuts** — `#` , `-` , `[ ]` , `>` , ` ``` ` turn into blocks as you type
 - **Three modes** — Write, Read, and Source (the raw markdown on disk)
 - **Focus mode** dims everything but the current block and keeps the caret centred; **Zen mode** goes fullscreen with no UI
 - **Command palette** (`Ctrl+K`) to jump between files and run any command
@@ -16,18 +16,21 @@ Notes stay plain `.md` files in a folder you choose — no account, no cloud, no
 - **About** dialog with update check against GitHub releases (`src-tauri/src/update.rs`)
 - **Any installed font** for writing, plus bundled Literata, Inter and JetBrains Mono
 - Autosave with atomic writes
+- **Opens `.md` files from your OS** — double-click or "Open with" opens the file with its folder as the workspace
 
 ## Keyboard
 
-| Shortcut | Action |
-| --- | --- |
-| `/` | Block menu |
+
+| Shortcut | Action                        |
+| -------- | ----------------------------- |
+| `/`      | Block menu                    |
 | `Ctrl+K` | Search documents and commands |
-| `Ctrl+O` | Open folder |
-| `Ctrl+N` | New document |
-| `Ctrl+S` | Save now |
-| `Ctrl+\` | Toggle sidebar |
-| `Esc` | Leave zen mode |
+| `Ctrl+O` | Open folder                   |
+| `Ctrl+N` | New document                  |
+| `Ctrl+S` | Save now                      |
+| `Ctrl+\` | Toggle sidebar                |
+| `Esc`    | Leave zen mode                |
+
 
 ## Development
 
@@ -58,3 +61,4 @@ The Rust side only reads and writes files inside the folder the user opened.
 
 - The editor re-serialises markdown when a file is edited, so formatting may be normalised (for example, table columns get padded). Untouched files are never rewritten.
 - YAML front matter and raw HTML are not handled specially yet and may be lost when such a file is edited.
+

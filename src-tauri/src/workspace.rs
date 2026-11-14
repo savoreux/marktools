@@ -13,6 +13,9 @@ use tauri::State;
 /// Folders that never hold notes and can be very large.
 const SKIP_DIRS: &[&str] = &["node_modules", "target", "dist", "build"];
 const MAX_DEPTH: usize = 8;
+/// Upper bound on directory entries visited per scan, so opening a file that sits in a
+/// huge folder (a home directory, say) stays fast.
+const MAX_ENTRIES: usize = 20_000;
 
 /// The currently open folder, shared between commands.
 #[derive(Default)]
@@ -59,11 +62,12 @@ pub fn is_markdown(path: &Path) -> bool {
 
 /// Collect markdown files under `dir`, folders first. Folders without notes and hidden entries are skipped.
 pub fn scan(dir: &Path) -> Vec<Entry> {
-    scan_at(dir, 0)
+    let mut budget = MAX_ENTRIES;
+    scan_at(dir, 0, &mut budget)
 }
 
-fn scan_at(dir: &Path, depth: usize) -> Vec<Entry> {
-    if depth > MAX_DEPTH {
+fn scan_at(dir: &Path, depth: usize, budget: &mut usize) -> Vec<Entry> {
+    if depth > MAX_DEPTH || *budget == 0 {
         return Vec::new();
     }
     let Ok(read) = fs::read_dir(dir) else {
@@ -72,6 +76,10 @@ fn scan_at(dir: &Path, depth: usize) -> Vec<Entry> {
     let mut dirs = Vec::new();
     let mut files = Vec::new();
     for item in read.flatten() {
+        if *budget == 0 {
+            break;
+        }
+        *budget -= 1;
         let name = item.file_name().to_string_lossy().into_owned();
         if name.starts_with('.') {
             continue;
@@ -82,7 +90,7 @@ fn scan_at(dir: &Path, depth: usize) -> Vec<Entry> {
             if SKIP_DIRS.contains(&name.as_str()) {
                 continue;
             }
-            let children = scan_at(&path, depth + 1);
+            let children = scan_at(&path, depth + 1, budget);
             if !children.is_empty() {
                 dirs.push(entry(name, &path, true, children));
             }

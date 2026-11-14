@@ -105,9 +105,15 @@ jobs:
 
             ## First launch
 
-            These builds are not code-signed yet, so your system will warn you once:
+            These builds are not signed with a paid certificate yet, so your system asks once:
 
             - **Windows:** on "Windows protected your PC", click **More info → Run anyway**.
-            - **macOS:** if it says the app "is damaged" or "can't be opened", run
-              `xattr -cr /Applications/Marktools.app` in Terminal, then open it again.
+            - **macOS:** open Marktools once and close the warning. Then go to
+              **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Marktools.
+              (Only if macOS still says the app "is damaged": run `xattr -cr /Applications/Marktools.app` in Terminal.)
             - **Linux (AppImage):** `chmod +x Marktools_*.AppImage`, then run it.
+
+            ## Open .md files with Marktools
+
+            - **Windows:** right-click a `.md` file → **Open with → Choose another app** → Marktools → **Always**.
+            - **macOS:** select a `.md` file in Finder → **File → Get Info** → *Open with*: Marktools → **Change All…**

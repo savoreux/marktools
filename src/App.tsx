@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import {
   baseName, createFile, dirName, flattenFiles, isTauri, listWorkspace, openWorkspace, pickFolder, readFile,
-  relativeParts, setFullscreen, setWindowTitle, writeFile, type Entry,
+  onOpenFileRequest, relativeParts, setFullscreen, setWindowTitle, takePendingOpen, writeFile, type Entry,
 } from "./lib/api";
 import { applyPrefs, loadPrefs, savePrefs, type Prefs, type Skin } from "./lib/prefs";
 import { errorText, setLang, t, type MsgKey } from "./lib/i18n";
@@ -141,11 +141,36 @@ export default function App() {
     }
   }, [root, doc, flush, openFile, notify]);
 
-  // Reopen the last folder on launch (the browser preview opens the demo notes).
+  // A .md file handed over by the OS (double-click, "Open with") opens with its folder as the workspace.
+  const openFromOs = useCallback(async () => {
+    const path = await takePendingOpen();
+    if (!path) return false;
+    await flush();
+    await loadFolder(dirName(path), path);
+    return true;
+  }, [flush, loadFolder]);
+  const openFromOsRef = useRef(openFromOs);
+  openFromOsRef.current = openFromOs;
+  const booted = useRef(false);
+
+  // On launch: open the file the OS gave us, otherwise reopen the last folder
+  // (the browser preview opens the demo notes). Later requests arrive as events.
   useEffect(() => {
-    const p = loadPrefs();
-    if (p.folder) void loadFolder(p.folder, p.lastFile);
-    else if (!isTauri()) void pickFolder().then((f) => { if (f) void loadFolder(f); });
+    let unlisten: () => void = () => {};
+    let active = true;
+    void onOpenFileRequest(() => void openFromOsRef.current()).then((stop) => {
+      if (active) unlisten = stop; else stop();
+    });
+    if (!booted.current) {
+      booted.current = true;
+      void (async () => {
+        if (await openFromOsRef.current()) return;
+        const p = loadPrefs();
+        if (p.folder) await loadFolder(p.folder, p.lastFile);
+        else if (!isTauri()) { const f = await pickFolder(); if (f) await loadFolder(f); }
+      })();
+    }
+    return () => { active = false; unlisten(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
