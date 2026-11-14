@@ -1,0 +1,54 @@
+/*
+ * Design tokens. "auto" follows the OS theme (Paper / Night);
+ * choosing a skin in the Aa panel sets data-skin on <html> and overrides it.
+ */
+:root {
+  --bg: #FBFAF8;
+  --panel: #F3F2EF;
+  --hover: rgba(40, 38, 34, .065);
+  --fg: #2B2B2B;
+  --fg-soft: #55534F;
+  --muted: #8C8A86;
+  --line: #E6E4E0;
+  --accent: #2F6FEB;
+  --accent-soft: rgba(47, 111, 235, .12);
+  --sel: rgba(47, 111, 235, .2);
+  --code-bg: rgba(40, 38, 34, .055);
+  --pop: #FFFFFF;
+  --shadow: 0 12px 32px rgba(28, 26, 22, .12), 0 2px 6px rgba(28, 26, 22, .06);
+  --warn: #C98A12;
+  --danger: #C2412D;
+
+  --font-ui: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Literata Variable", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-read: var(--font-serif);
+  --fs: 18px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-skin]) {
+    --bg: #191919; --panel: #1F1F1F; --hover: rgba(255, 255, 255, .06); --fg: #D4D4D4; --fg-soft: #B2B2B2;
+    --muted: #7A7A7A; --line: #2D2D2D; --accent: #6EA8FE; --accent-soft: rgba(110, 168, 254, .14);
+    --sel: rgba(110, 168, 254, .26); --code-bg: rgba(255, 255, 255, .065); --pop: #252525;
+    --shadow: 0 12px 32px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .4); --warn: #E0A43A; --danger: #F07A66;
+    color-scheme: dark;
+  }
+}
+
+:root[data-skin="sepia"] {
+  --bg: #F4ECD8; --panel: #ECE2CA; --hover: rgba(67, 52, 34, .075); --fg: #433422; --fg-soft: #5E4B33;
+  --muted: #93805F; --line: #DDD0B2; --accent: #B5651D; --accent-soft: rgba(181, 101, 29, .14);
+  --sel: rgba(181, 101, 29, .22); --code-bg: rgba(67, 52, 34, .07); --pop: #FBF5E6;
+  --shadow: 0 12px 32px rgba(67, 52, 34, .16), 0 2px 6px rgba(67, 52, 34, .08); --warn: #A9670F; --danger: #A8361F;
+  color-scheme: light;
+}
+
+:root[data-skin="night"] {
+  --bg: #191919; --panel: #1F1F1F; --hover: rgba(255, 255, 255, .06); --fg: #D4D4D4; --fg-soft: #B2B2B2;
+  --muted: #7A7A7A; --line: #2D2D2D; --accent: #6EA8FE; --accent-soft: rgba(110, 168, 254, .14);
+  --sel: rgba(110, 168, 254, .26); --code-bg: rgba(255, 255, 255, .065); --pop: #252525;
+  --shadow: 0 12px 32px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .4); --warn: #E0A43A; --danger: #F07A66;
+  color-scheme: dark;
+}
