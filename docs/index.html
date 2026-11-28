@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marktools: a calm markdown editor that saves plain files</title>
+<meta name="description" content="Marktools is a free desktop markdown editor for Windows, macOS and Linux. Type / for any block; every note stays a plain .md file in your folders.">
+<meta property="og:title" content="Marktools">
+<meta property="og:description" content="A calm markdown editor that saves every note as a plain .md file.">
+<meta property="og:image" content="https://savoreux.github.io/marktools/shots/editor.webp">
+<meta name="theme-color" content="#2b2b2b">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preload" href="./fonts/literata-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./site.css">
+<script>/* The demo opens in the Paper theme unless the visitor picked another one in it. */ try { const p = JSON.parse(localStorage.getItem("marktools.prefs") || "{}"); if (!p.skin) localStorage.setItem("marktools.prefs", JSON.stringify({ ...p, skin: "paper" })); } catch {}</script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<div class="field">
+  <header class="nav container">
+    <a class="brand" href="./" aria-label="Marktools home">
+      <span class="brand-mark" aria-hidden="true">MT</span>
+      <span class="brand-name">Marktools</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#files" data-i18n="nav.files">Files</a>
+      <a href="#tour" data-i18n="nav.tour">Tour</a>
+      <a href="#download" data-i18n="nav.download">Download</a>
+    </nav>
+    <div class="nav-end">
+      <div class="lang" role="group" aria-label="Language" data-i18n-label="lang.label">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="id" aria-pressed="false">ID</button>
+      </div>
+      <a class="nav-gh" href="https://github.com/savoreux/marktools" aria-label="Marktools on GitHub">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+    </div>
+  </header>
+
+</div>
+
+<main id="main">
+  <section class="hero-wrap" aria-labelledby="hero-title">
+  <div class="hero container">
+    <h1 id="hero-title" data-i18n="hero.title">Type a slash.<br>Save plain markdown.</h1>
+    <div class="hero-side">
+      <p class="lede" data-i18n="hero.lede">A calm editor that keeps every note as a .md file.</p>
+      <div class="actions">
+        <a class="btn" id="hero-download" href="#download" data-os-download>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+          <span data-os-label data-i18n="hero.download">Download Marktools</span>
+        </a>
+        <a class="link-quiet" href="#download" data-i18n="hero.other">All platforms</a>
+      </div>
+    </div>
+  <figure class="demo">
+    <div class="demo-frame">
+      <iframe class="demo-live" src="./demo/" title="Live Marktools editor running in your browser" data-i18n-title="demo.title" loading="lazy"></iframe>
+      <a class="demo-phone" href="./demo/" target="_blank" rel="noopener">
+        <img src="./shots/phone.webp" width="780" height="1520" alt="The Marktools editor on a narrow screen with the Welcome note open" data-i18n-alt="demo.phoneAlt">
+      </a>
+    </div>
+    <figcaption class="demo-caption">
+      <span data-i18n="demo.caption">This is the real editor, running in your browser. Click an empty line and type /. Nothing here is saved.</span>
+      <a class="demo-open" href="./demo/" target="_blank" rel="noopener" data-i18n="demo.open">Open it full screen</a>
+    </figcaption>
+  </figure>
+  </div>
+  </section>
+
+  <section class="files container" id="files" aria-labelledby="files-title">
+    <div class="section-head">
+      <h2 id="files-title" data-i18n="files.title">Your notes are plain .md files</h2>
+      <p data-i18n="files.lede">Open them in VS Code, Obsidian or on GitHub. There is nothing to export and nothing to convert.</p>
+    </div>
+    <div class="pair">
+      <figure class="pane pane-rendered">
+        <figcaption data-i18n="files.rendered">In Marktools</figcaption>
+        <img class="note-shot" src="./shots/note.webp" width="1416" height="956" loading="lazy"
+          alt="The note in Marktools: a heading, a checked and an open task, a centred photo with a caption, and a centred line" data-i18n-alt="files.shotAlt">
+      </figure>
+      <figure class="pane pane-source">
+        <figcaption><span class="file-name">Trip to Yogyakarta.md</span></figcaption>
+<pre><code><span class="md-mark"># </span>Trip to Yogyakarta
+
+<span class="md-mark">- [x] </span>Book the train
+<span class="md-mark">- [ ] </span>Pack the camera
+
+<span class="md-tag">&lt;figure align="center"&gt;&lt;img src="assets/pasted-1732612345.jpg" alt="" width="360"&gt;</span>
+<span class="md-tag">&lt;figcaption&gt;</span>Morning pages at the station<span class="md-tag">&lt;/figcaption&gt;&lt;/figure&gt;</span>
+
+<span class="md-tag">&lt;p align="center"&gt;</span>Leave before seven.<span class="md-tag">&lt;/p&gt;</span></code></pre>
+      </figure>
+    </div>
+  </section>
+
+  <section class="tour container" id="tour" aria-labelledby="tour-title">
+    <div class="section-head">
+      <h2 id="tour-title" data-i18n="tour.title">The toolbar is a slash</h2>
+    </div>
+    <div class="tabs" role="tablist" aria-labelledby="tour-title">
+      <button type="button" role="tab" id="t-slash" aria-controls="p-slash" aria-selected="true" data-i18n="tour.slash">Slash menu</button>
+      <button type="button" role="tab" id="t-blocks" aria-controls="p-blocks" aria-selected="false" tabindex="-1" data-i18n="tour.blocks">Turn into</button>
+      <button type="button" role="tab" id="t-table" aria-controls="p-table" aria-selected="false" tabindex="-1" data-i18n="tour.table">Tables</button>
+      <button type="button" role="tab" id="t-draw" aria-controls="p-draw" aria-selected="false" tabindex="-1" data-i18n="tour.draw">Images</button>
+      <button type="button" role="tab" id="t-fold" aria-controls="p-fold" aria-selected="false" tabindex="-1" data-i18n="tour.fold">Folding</button>
+      <button type="button" role="tab" id="t-home" aria-controls="p-home" aria-selected="false" tabindex="-1" data-i18n="tour.home">Home</button>
+      <button type="button" role="tab" id="t-night" aria-controls="p-night" aria-selected="false" tabindex="-1" data-i18n="tour.night">Themes</button>
+    </div>
+    <div class="panels">
+      <figure class="panel" role="tabpanel" id="p-slash" aria-labelledby="t-slash">
+        <picture><source media="(max-width: 40rem)" srcset="./shots/m-slash.webp" width="720" height="800"><img src="./shots/slash.webp" width="1600" height="1000" alt="The slash menu open on an empty line, listing text, headings and lists" data-i18n-alt="tour.slashAlt"></picture>
+        <figcaption data-i18n="tour.slashText">Type / on any line for headings, lists, tables, math, images and links.</figcaption>
+      </figure>
+      <figure class="panel" role="tabpanel" id="p-blocks" aria-labelledby="t-blocks" hidden>
+        <picture><source media="(max-width: 40rem)" srcset="./shots/m-blocks.webp" width="720" height="800"><img src="./shots/blocks.webp" width="1600" height="1000" alt="The block menu from the drag handle, with Turn into Text, Heading 1 to 5, lists, quote and code" data-i18n-alt="tour.blocksAlt" loading="lazy"></picture>
+        <figcaption data-i18n="tour.blocksText">Click the handle beside a block to turn it into a heading, list, quote or code.</figcaption>
+      </figure>
+      <figure class="panel" role="tabpanel" id="p-table" aria-labelledby="t-table" hidden>
+        <picture><source media="(max-width: 40rem)" srcset="./shots/m-table.webp" width="720" height="800"><img src="./shots/table.webp" width="1600" height="1000" alt="A table cell's menu with insert row and column, header toggles and copy table as image" data-i18n-alt="tour.tableAlt" loading="lazy"></picture>
+        <figcaption data-i18n="tour.tableText">Right-click a cell to insert rows and columns, or copy the whole table as an image.</figcaption>
+      </figure>
+      <figure class="panel" role="tabpanel" id="p-draw" aria-labelledby="t-draw" hidden>
+        <picture><source media="(max-width: 40rem)" srcset="./shots/m-draw.webp" width="720" height="800"><img src="./shots/draw.webp" width="1600" height="1000" alt="The image editor with a red pen circle and a yellow highlighter stroke on a photograph" data-i18n-alt="tour.drawAlt" loading="lazy"></picture>
+        <figcaption data-i18n="tour.drawText">Paste a picture, then resize, caption, crop or mark it up. The original is kept.</figcaption>
+      </figure>
+      <figure class="panel" role="tabpanel" id="p-fold" aria-labelledby="t-fold" hidden>
+        <picture><source media="(max-width: 40rem)" srcset="./shots/m-fold.webp" width="720" height="800"><img src="./shots/fold.webp" width="1600" height="1000" alt="A heading folded shut, with its arrow turned sideways" data-i18n-alt="tour.foldAlt" loading="lazy"></picture>
+        <figcaption data-i18n="tour.foldText">Fold a long section under its heading. The file itself never changes.</figcaption>
+      </figure>
+      <figure class="panel" role="tabpanel" id="p-home" aria-labelledby="t-home" hidden>
+        <picture><source media="(max-width: 40rem)" srcset="./shots/m-home.webp" width="720" height="800"><img src="./shots/home.webp" width="1600" height="1000" alt="Home, showing a folder as a card with a preview of its notes" data-i18n-alt="tour.homeAlt" loading="lazy"></picture>
+        <figcaption data-i18n="tour.homeText">Press Esc for Home: every folder as a card, sorted the way you like.</figcaption>
+      </figure>
+      <figure class="panel" role="tabpanel" id="p-night" aria-labelledby="t-night" hidden>
+        <picture><source media="(max-width: 40rem)" srcset="./shots/m-night.webp" width="720" height="800"><img src="./shots/night.webp" width="1600" height="1000" alt="The editor in the Night theme" data-i18n-alt="tour.nightAlt" loading="lazy"></picture>
+        <figcaption data-i18n="tour.nightText">Paper, Sepia, Night, or your own colours with a live contrast check.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="facts container" aria-labelledby="facts-title">
+    <h2 id="facts-title" data-i18n="facts.title">Nothing leaves your folder</h2>
+    <figure class="listing">
+      <table>
+        <caption data-i18n="facts.listingCaption">The note’s folder, in your file manager</caption>
+        <thead><tr><th scope="col" data-i18n="facts.name">Name</th><th scope="col" data-i18n="facts.kind">Kind</th><th scope="col" class="num" data-i18n="facts.size">Size</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2.5h9A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z"/></svg>assets</th><td data-i18n="facts.folder">Folder</td><td class="num" data-i18n="facts.oneItem">1 item</td></tr>
+          <tr class="nested"><th scope="row"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4 3.5"/></svg>pasted-1732612345.jpg</th><td data-i18n="facts.jpeg">JPEG image</td><td class="num">104 KB</td></tr>
+          <tr><th scope="row"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l4 4v12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z"/><path d="M14.5 3.5v4h4"/></svg>Trip to Yogyakarta.md</th><td data-i18n="facts.markdown">Markdown</td><td class="num" data-i18n="facts.bytes">254 bytes</td></tr>
+        </tbody>
+      </table>
+    </figure>
+    <dl class="fact-list">
+      <div><dt data-i18n="facts.account">No account</dt><dd data-i18n="facts.accountText">No sign-up, and no server holding your notes.</dd></div>
+      <div><dt data-i18n="facts.folders">Your folders only</dt><dd data-i18n="facts.foldersText">It only touches the folders you open.</dd></div>
+      <div><dt data-i18n="facts.native">Small and native</dt><dd data-i18n="facts.nativeText">Rust and Tauri, on your system’s web view.</dd></div>
+    </dl>
+  </section>
+</main>
+
+<section class="field download" id="download" aria-labelledby="download-title">
+  <div class="container">
+    <div class="download-head">
+      <h2 id="download-title" data-i18n="download.title">Download Marktools</h2>
+      <p><span data-i18n="download.lede">Free, on every desktop.</span> <span class="version" data-version></span></p>
+    </div>
+    <table class="platforms" aria-labelledby="download-title">
+      
+      <tbody>
+        <tr data-platform="windows"><th scope="row" >Windows</th><td>.exe or .msi</td><td><a class="btn-row" data-asset="windows" href="https://github.com/savoreux/marktools/releases/latest" data-i18n="download.get">Download</a></td></tr>
+        <tr data-platform="mac-arm"><th scope="row" data-i18n="download.macArm">macOS, Apple Silicon</th><td>.dmg</td><td><a class="btn-row" data-asset="mac-arm" href="https://github.com/savoreux/marktools/releases/latest" data-i18n="download.get">Download</a></td></tr>
+        <tr data-platform="mac-intel"><th scope="row" data-i18n="download.macIntel">macOS, Intel</th><td>.dmg</td><td><a class="btn-row" data-asset="mac-intel" href="https://github.com/savoreux/marktools/releases/latest" data-i18n="download.get">Download</a></td></tr>
+        <tr data-platform="linux"><th scope="row">Linux</th><td data-i18n="download.linuxFile">AppImage, .deb or .rpm</td><td><a class="btn-row" data-asset="linux" href="https://github.com/savoreux/marktools/releases/latest" data-i18n="download.get">Download</a></td></tr>
+      </tbody>
+    </table>
+    <details class="first-launch">
+      <summary data-i18n="download.firstLaunch">First launch asks once</summary>
+      <ul>
+        <li data-i18n="download.firstWin">Windows: on “Windows protected your PC”, choose More info, then Run anyway.</li>
+        <li data-i18n="download.firstMac">macOS: open Marktools once, then System Settings, Privacy &amp; Security, Open Anyway.</li>
+        <li data-i18n="download.firstLinux">Linux AppImage: make the file executable, then run it.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <p class="footer-by"><span class="brand-mark small" aria-hidden="true">MT</span> <span data-i18n="footer.by">Marktools is made by savoreux.</span></p>
+    <ul class="footer-links">
+      <li><a href="https://github.com/savoreux/marktools" data-i18n="footer.source">Source on GitHub</a></li>
+      <li><a href="https://github.com/savoreux/marktools/issues" data-i18n="footer.issue">Report an issue</a></li>
+      <li><a href="https://ko-fi.com/savoreux">Ko-fi</a></li>
+      <li><a href="https://saweria.co/davidhandy">Saweria</a></li>
+    </ul>
+    <p class="footer-credit"><span data-i18n="footer.photo">Photograph in the screenshots:</span> <a href="https://commons.wikimedia.org/wiki/File:Writing_in_a_notebook_with_a_feather_pen_while_enjoying_coffee_at_a_desk_surrounded_by_flowers.jpg">Shixart1985</a> (CC BY 2.0, Wikimedia Commons)</p>
+  </div>
+</footer>
+
+<script src="./site.js" defer></script>
+</body>
+</html>
