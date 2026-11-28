@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marktools motion</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #e6dccb; font: 14px system-ui, sans-serif; color: #3b2f25; }
+  main { width: min(1280px, calc(100vw - 32px)); }
+  #stage { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .15); background: #efe6d6; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+  button { border: 0; border-radius: 8px; padding: 7px 12px; background: #3b2f25; color: #fff; font: inherit; cursor: pointer; }
+  input[type=range] { flex: 1; accent-color: #b5652d; }
+</style>
+</head>
+<body>
+<main>
+  <div id="stage"></div>
+  <div class="bar">
+    <button id="play" type="button">Pause</button>
+    <input id="seek" type="range" min="0" max="1799" value="0" aria-label="Position">
+    <span id="time">0.0 s</span>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+<script>
+  const anim = lottie.loadAnimation({
+    container: document.getElementById("stage"),
+    renderer: "svg", loop: true, autoplay: true,
+    path: "marktools-features.json",
+  });
+  const play = document.getElementById("play");
+  const seek = document.getElementById("seek");
+  const time = document.getElementById("time");
+  play.onclick = () => { anim.isPaused ? anim.play() : anim.pause(); play.textContent = anim.isPaused ? "Play" : "Pause"; };
+  seek.oninput = () => { anim.goToAndStop(Number(seek.value), true); play.textContent = "Play"; };
+  anim.addEventListener("enterFrame", (e) => { seek.value = Math.round(e.currentTime); time.textContent = (e.currentTime / 60).toFixed(1) + " s"; });
+</script>
+</body>
+</html>
