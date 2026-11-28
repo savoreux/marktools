@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n";
+import type { HomeSort, HomeView } from "./homeData";
 
 export type Skin = "auto" | "paper" | "sepia" | "night" | "custom";
 export type CustomColors = { bg: string; fg: string; accent: string };
@@ -17,6 +18,11 @@ export type Prefs = {
   lastFile: string | null;
   /** Paths open as tabs, in order. */
   openTabs: string[];
+  /** Home screen layout and order. */
+  homeView: HomeView;
+  homeSort: HomeSort;
+  /** When each note was last opened (ms), for "Last opened" on the Home screen. */
+  opened: Record<string, number>;
 };
 
 const KEY = "marktools.prefs";
@@ -31,6 +37,9 @@ export const DEFAULT_PREFS: Prefs = {
   folders: [],
   lastFile: null,
   openTabs: [],
+  homeView: "grid",
+  homeSort: "modified",
+  opened: {},
 };
 
 export function loadPrefs(): Prefs {

@@ -7,6 +7,10 @@ const PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke
 const GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor"><circle cx="3" cy="3" r="1.4"/><circle cx="9" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="9" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="9" cy="13" r="1.4"/></svg>';
 const HANDLE_HEIGHT = 26;
 
+/** Event the grip fires to open the block menu; MarkdownEditor shows it. */
+export const BLOCK_MENU_EVENT = "marktools:block-menu";
+export type BlockMenuRequest = { pos: number; x: number; y: number };
+
 type Block = { pos: number; dom: HTMLElement };
 
 /**
@@ -142,11 +146,13 @@ class HandleView {
     this.el.classList.remove("show");
   };
 
-  private selectBlock = () => {
+  /** Click on the grip: open the block menu (turn into, duplicate, copy, delete; table options for tables). */
+  private selectBlock = (e: MouseEvent) => {
     if (this.pos == null) return;
-    const { state } = this.view;
-    this.view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, this.pos)));
-    this.view.focus();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    window.dispatchEvent(new CustomEvent<BlockMenuRequest>(BLOCK_MENU_EVENT, {
+      detail: { pos: this.pos, x: r.left, y: r.bottom + 4 },
+    }));
   };
 
   private addBelow = () => {

@@ -8,8 +8,10 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 
 /// Folders that never hold notes and can be very large.
 const SKIP_DIRS: &[&str] = &["node_modules", "target", "dist", "build"];
@@ -73,6 +75,16 @@ pub struct Entry {
     pub path: String,
     pub is_dir: bool,
     pub children: Vec<Entry>,
+    /// Last change, in milliseconds since the Unix epoch. For a folder: its most recently changed note.
+    pub modified: Option<u64>,
+    /// Creation time in milliseconds since the Unix epoch, where the file system records it.
+    pub created: Option<u64>,
+}
+
+/// A file time as milliseconds since the Unix epoch.
+fn millis(time: std::io::Result<SystemTime>) -> Option<u64> {
+    let since = time.ok()?.duration_since(UNIX_EPOCH).ok()?;
+    u64::try_from(since.as_millis()).ok()
 }
 
 /// Whether `path` has a markdown extension (`.md` or `.markdown`, any case).
@@ -121,10 +133,15 @@ fn scan_at(dir: &Path, depth: usize, budget: &mut usize) -> Vec<Entry> {
             }
             let children = scan_at(&path, depth + 1, budget);
             if !children.is_empty() {
-                dirs.push(entry(name, &path, true, children));
+                let created = item.metadata().ok().and_then(|m| millis(m.created()));
+                let modified = children.iter().filter_map(|c| c.modified).max();
+                dirs.push(entry(name, &path, children, modified, created));
             }
         } else if kind.is_file() && is_markdown(&path) {
-            files.push(entry(name, &path, false, Vec::new()));
+            let meta = item.metadata().ok();
+            let modified = meta.as_ref().and_then(|m| millis(m.modified()));
+            let created = meta.as_ref().and_then(|m| millis(m.created()));
+            files.push(entry(name, &path, Vec::new(), modified, created));
         }
     }
     dirs.sort_by_cached_key(|e| e.name.to_lowercase());
@@ -133,12 +150,21 @@ fn scan_at(dir: &Path, depth: usize, budget: &mut usize) -> Vec<Entry> {
     dirs
 }
 
-fn entry(name: String, path: &Path, is_dir: bool, children: Vec<Entry>) -> Entry {
+/// An entry is a folder exactly when it has children (empty folders are left out of the tree).
+fn entry(
+    name: String,
+    path: &Path,
+    children: Vec<Entry>,
+    modified: Option<u64>,
+    created: Option<u64>,
+) -> Entry {
     Entry {
         name,
         path: path.to_string_lossy().into_owned(),
-        is_dir,
+        is_dir: !children.is_empty(),
         children,
+        modified,
+        created,
     }
 }
 
@@ -242,6 +268,138 @@ pub fn create_file(dir: String, name: String, ws: State<'_, Workspace>) -> Comma
     let file = ws.resolve(&free_name(&dir, &note_stem(&name)?))?;
     fs::write(&file, "")?;
     Ok(file.to_string_lossy().into_owned())
+}
+
+/// Where `file` goes when renamed to `new_name`: same folder, same extension
+/// (`.md` / `.markdown`), name checked by [`note_stem`].
+///
+/// ```
+/// use std::path::{Path, PathBuf};
+/// use marktools_lib::workspace::renamed_path;
+/// assert_eq!(renamed_path(Path::new("notes/a.md"), "Ideas").unwrap(), PathBuf::from("notes/Ideas.md"));
+/// assert!(renamed_path(Path::new("notes/a.md"), "../escape").is_err());
+/// ```
+pub fn renamed_path(file: &Path, new_name: &str) -> CommandResult<PathBuf> {
+    let ext = file
+        .extension()
+        .and_then(|e| e.to_str())
+        .ok_or(CommandError::InvalidPath)?;
+    let stem = note_stem(
+        new_name
+            .trim()
+            .strip_suffix(".markdown")
+            .unwrap_or(new_name),
+    )?;
+    Ok(file.with_file_name(format!("{stem}.{ext}")))
+}
+
+/// Rename a note in place and return its new path. Refuses to overwrite
+/// another file, but allows changing only the letter case ("ideas" → "Ideas").
+#[tauri::command]
+pub fn rename_file(
+    path: String,
+    new_name: String,
+    ws: State<'_, Workspace>,
+) -> CommandResult<String> {
+    let file = ws.resolve(Path::new(&path))?;
+    if !file.is_file() || !is_markdown(&file) {
+        return Err(CommandError::InvalidPath);
+    }
+    let target = renamed_path(&file, &new_name)?;
+    if target == file {
+        return Ok(path);
+    }
+    let case_only =
+        target.to_string_lossy().to_lowercase() == file.to_string_lossy().to_lowercase();
+    if target.exists() && !case_only {
+        return Err(CommandError::AlreadyExists);
+    }
+    let target = ws.resolve(&target)?;
+    fs::rename(&file, &target)?;
+    Ok(target.to_string_lossy().into_owned())
+}
+
+/// First free "`<stem> <suffix>`", "`<stem> <suffix> 2`", … next to `file`, keeping its extension.
+fn copy_name(file: &Path, suffix: &str) -> CommandResult<PathBuf> {
+    let stem = file
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or(CommandError::InvalidPath)?;
+    let ext = file
+        .extension()
+        .and_then(|e| e.to_str())
+        .ok_or(CommandError::InvalidPath)?;
+    let dir = file.parent().ok_or(CommandError::InvalidPath)?;
+    let base = note_stem(&format!("{stem} {}", suffix.trim()))?;
+    let mut candidate = dir.join(format!("{base}.{ext}"));
+    let mut n = 2;
+    while candidate.exists() {
+        candidate = dir.join(format!("{base} {n}.{ext}"));
+        n += 1;
+    }
+    Ok(candidate)
+}
+
+/// Copy a note next to itself as "`<name> <suffix>`" (the UI passes "copy" in the
+/// user's language) and return the new path. Never overwrites anything.
+#[tauri::command]
+pub fn duplicate_file(
+    path: String,
+    suffix: String,
+    ws: State<'_, Workspace>,
+) -> CommandResult<String> {
+    let file = ws.resolve(Path::new(&path))?;
+    if !file.is_file() || !is_markdown(&file) {
+        return Err(CommandError::InvalidPath);
+    }
+    let target = ws.resolve(&copy_name(&file, &suffix)?)?;
+    fs::copy(&file, &target)?;
+    Ok(target.to_string_lossy().into_owned())
+}
+
+/// Extensions a link may never open: programs, installers, scripts and shortcuts.
+const BLOCKED_EXTENSIONS: &[&str] = &[
+    "exe", "com", "bat", "cmd", "msi", "msix", "appx", "ps1", "psm1", "vbs", "vbe", "js", "jse",
+    "wsf", "wsh", "scr", "pif", "cpl", "hta", "lnk", "url", "reg", "jar", "sh", "bash", "zsh",
+    "command", "app", "pkg", "dmg", "deb", "rpm", "appimage", "run", "bin", "py", "pyw", "rb",
+    "pl", "desktop",
+];
+
+/// Whether a link may open `path` with its default app.
+///
+/// ```
+/// use std::path::Path;
+/// use marktools_lib::workspace::is_safe_to_open;
+/// assert!(is_safe_to_open(Path::new("docs/report.pdf")));
+/// assert!(!is_safe_to_open(Path::new("tools/setup.EXE")));
+/// ```
+pub fn is_safe_to_open(path: &Path) -> bool {
+    match path.extension().and_then(|e| e.to_str()) {
+        Some(ext) => !BLOCKED_EXTENSIONS
+            .iter()
+            .any(|b| b.eq_ignore_ascii_case(ext)),
+        None => !path.is_dir(),
+    }
+}
+
+/// Open a file a link points to (PDF, image, …) with its default app.
+/// Only files inside an open folder, and never programs or scripts.
+#[tauri::command]
+pub fn open_local_file(
+    path: String,
+    app: AppHandle,
+    ws: State<'_, Workspace>,
+) -> CommandResult<()> {
+    let file = ws.resolve(Path::new(&path))?;
+    if !file.exists() {
+        return Err(CommandError::FolderNotFound);
+    }
+    if !is_safe_to_open(&file) {
+        return Err(CommandError::BlockedFile);
+    }
+    app.opener()
+        .open_path(file.to_string_lossy(), None::<&str>)
+        .map_err(|e| CommandError::Io(std::io::Error::other(e.to_string())))
 }
 
 /// Move a note to the system trash (Recycle Bin on Windows). Never deletes permanently.
@@ -380,6 +538,20 @@ mod tests {
     }
 
     #[test]
+    fn entries_carry_times_and_folders_take_their_newest_note() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        touch(&dir.path().join("Journal/old.md"));
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        touch(&dir.path().join("Journal/new.md"));
+        let tree = scan(dir.path());
+        let journal = &tree[0];
+        assert!(journal.is_dir);
+        let newest = journal.children.iter().filter_map(|c| c.modified).max();
+        assert!(newest.is_some(), "files report a modified time");
+        assert_eq!(journal.modified, newest);
+    }
+
+    #[test]
     fn resolve_inside_accepts_new_files_and_rejects_escapes() {
         let root = tempfile::tempdir().expect("tempdir");
         let outside = tempfile::tempdir().expect("tempdir");
@@ -424,6 +596,73 @@ mod tests {
             ws.resolve(&b.path().join("y.md")),
             Err(CommandError::OutsideWorkspace)
         ));
+    }
+
+    #[test]
+    fn rename_keeps_folder_and_extension_and_refuses_overwrites() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        touch(&dir.path().join("a.md"));
+        touch(&dir.path().join("taken.md"));
+        touch(&dir.path().join("long.markdown"));
+        assert_eq!(
+            renamed_path(&dir.path().join("long.markdown"), "short").expect("valid"),
+            dir.path().join("short.markdown")
+        );
+        assert_eq!(
+            renamed_path(&dir.path().join("a.md"), " B.md ").expect("valid"),
+            dir.path().join("B.md")
+        );
+        assert!(renamed_path(&dir.path().join("a.md"), "x/y").is_err());
+
+        let ws = Workspace::default();
+        ws.add(dir.path().to_path_buf()).expect("add");
+        // The command itself needs Tauri state, so exercise the same checks through the pieces it uses.
+        let target = renamed_path(&dir.path().join("a.md"), "taken").expect("valid");
+        assert!(
+            target.exists(),
+            "an existing name must be refused by rename_file"
+        );
+        let fresh = ws
+            .resolve(&renamed_path(&dir.path().join("a.md"), "fresh").expect("valid"))
+            .expect("inside");
+        fs::rename(dir.path().join("a.md"), &fresh).expect("rename");
+        assert!(fresh.exists() && !dir.path().join("a.md").exists());
+    }
+
+    #[test]
+    fn copy_names_never_clash() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let note = dir.path().join("Plan.md");
+        touch(&note);
+        let first = copy_name(&note, "copy").expect("valid");
+        assert_eq!(first, dir.path().join("Plan copy.md"));
+        fs::copy(&note, &first).expect("copy");
+        assert_eq!(
+            copy_name(&note, "copy").expect("valid"),
+            dir.path().join("Plan copy 2.md")
+        );
+        assert_eq!(
+            copy_name(&dir.path().join("x.markdown"), "salinan").expect("valid"),
+            dir.path().join("x salinan.markdown")
+        );
+        assert!(copy_name(&note, "../x").is_err());
+    }
+
+    #[test]
+    fn links_never_open_programs() {
+        assert!(is_safe_to_open(Path::new("a/notes.md")));
+        assert!(is_safe_to_open(Path::new("img/photo.PNG")));
+        for bad in [
+            "x.exe",
+            "y.bat",
+            "z.ps1",
+            "setup.msi",
+            "run.sh",
+            "Thing.app",
+            "s.lnk",
+        ] {
+            assert!(!is_safe_to_open(Path::new(bad)), "{bad} should be blocked");
+        }
     }
 
     #[test]

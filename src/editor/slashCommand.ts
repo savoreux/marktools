@@ -5,6 +5,9 @@ import Suggestion from "@tiptap/suggestion";
 import { filterSlashItems, type SlashItem } from "./slashItems";
 import { SlashMenu, type SlashMenuHandle, type SlashMenuProps } from "./SlashMenu";
 
+/** Lets other extensions tell whether the slash menu is open. */
+export const slashPluginKey = new PluginKey("slashCommand");
+
 /** Opens the block menu when the user types "/" (not inside code blocks or tables). */
 export const SlashCommand = Extension.create({
   name: "slashCommand",
@@ -14,7 +17,7 @@ export const SlashCommand = Extension.create({
       Suggestion<SlashItem, SlashItem>({
         editor: this.editor,
         char: "/",
-        pluginKey: new PluginKey("slashCommand"),
+        pluginKey: slashPluginKey,
         allow: ({ state, range }) => {
           const $from = state.doc.resolve(range.from);
           for (let d = $from.depth; d > 0; d--) {

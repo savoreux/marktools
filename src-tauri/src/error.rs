@@ -25,6 +25,10 @@ pub enum CommandError {
     Network(#[from] reqwest::Error),
     #[error("unexpected version format: {0}")]
     Version(#[from] semver::Error),
+    #[error("a file with that name already exists")]
+    AlreadyExists,
+    #[error("links can't open programs or scripts")]
+    BlockedFile,
     #[error("couldn't move the file to the trash: {0}")]
     Trash(String),
     #[error("couldn't write the PDF: {0}")]
@@ -47,6 +51,8 @@ impl CommandError {
             Self::Io(_) => "io",
             Self::Network(_) => "network",
             Self::Version(_) => "version",
+            Self::AlreadyExists => "already_exists",
+            Self::BlockedFile => "blocked_file",
             Self::Trash(_) => "trash",
             Self::Pdf(_) => "pdf",
             Self::Window(_) => "window",

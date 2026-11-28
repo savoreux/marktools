@@ -16,9 +16,11 @@ type Props = {
   onNewDoc: () => void;
   onSearch: () => void;
   onAbout: () => void;
+  /** The Marktools logo opens the Home screen. */
+  onHome: () => void;
 };
 
-export function Sidebar({ folders, activePath, onOpenFile, onAddFolder, onRemoveFolder, onFileMenu, onNewDoc, onSearch, onAbout }: Props) {
+export function Sidebar({ folders, activePath, onOpenFile, onAddFolder, onRemoveFolder, onFileMenu, onNewDoc, onSearch, onAbout, onHome }: Props) {
   // Folders (open roots and subfolders) the user has collapsed.
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const toggle = (path: string) =>
@@ -53,7 +55,7 @@ export function Sidebar({ folders, activePath, onOpenFile, onAddFolder, onRemove
 
   return (
     <>
-      <button className="brand" onClick={onAbout} title={t("cmd.about")}>
+      <button className="brand" onClick={onHome} title={t("home.open")}>
         <span className="brand-mark" aria-hidden="true">MT</span>
         <span className="brand-name">Marktools</span>
       </button>

@@ -4,6 +4,7 @@
 pub mod error;
 pub mod export;
 pub mod fonts;
+pub mod images;
 pub mod open;
 pub mod update;
 pub mod workspace;
@@ -46,6 +47,11 @@ pub fn run() {
             workspace::create_document,
             workspace::trash_file,
             workspace::save_as,
+            workspace::open_local_file,
+            workspace::rename_file,
+            workspace::duplicate_file,
+            images::save_image,
+            images::read_image,
             workspace::read_file,
             workspace::write_file,
             workspace::create_file,

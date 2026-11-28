@@ -35,3 +35,7 @@ export const IconDivider = () => <Svg><path d="M4 12h16" /></Svg>;
 export const IconInfo = (p: P) => <Svg size={17} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Svg>;
 export const IconFolderOpen = (p: P) => <Svg size={15} {...p}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1" /><path d="M3 7v10a2 2 0 0 0 2 2h12.5a2 2 0 0 0 1.9-1.4L21.5 12a1.5 1.5 0 0 0-1.4-2H7.6a2 2 0 0 0-1.9 1.4L3 19" /></Svg>;
 export const IconExport = (p: P) => <Svg {...p}><path d="M12 3v12M7 8l5-5 5 5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></Svg>;
+export const IconLink = (p: P) => <Svg size={16} strokeWidth={2} {...p}><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></Svg>;
+export const IconAlignLeft = (p: P) => <Svg size={16} strokeWidth={2} {...p}><path d="M4 6h16M4 12h10M4 18h14" /></Svg>;
+export const IconAlignCenter = (p: P) => <Svg size={16} strokeWidth={2} {...p}><path d="M4 6h16M7 12h10M5 18h14" /></Svg>;
+export const IconAlignRight = (p: P) => <Svg size={16} strokeWidth={2} {...p}><path d="M4 6h16M10 12h10M6 18h14" /></Svg>;

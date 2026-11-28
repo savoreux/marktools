@@ -9,12 +9,30 @@ import { DEMO_FILES, DEMO_ROOT } from "./demo";
 export const DEMO_FOLDER = DEMO_ROOT;
 import { t } from "./i18n";
 
-export type Entry = { name: string; path: string; isDir: boolean; children: Entry[] };
+export type Entry = {
+  name: string;
+  path: string;
+  isDir: boolean;
+  children: Entry[];
+  /** Milliseconds since the epoch; for a folder, its newest note. */
+  modified?: number | null;
+  created?: number | null;
+};
 
 export const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 /* ---------- Demo workspace (browser only) ---------- */
 const demo = new Map<string, string>(Object.entries(DEMO_FILES));
+const HOUR = 3_600_000;
+const demoTimes = new Map<string, { created: number; modified: number }>(
+  Object.keys(DEMO_FILES).map((path, i) => [path, { created: Date.now() - (72 - i * 20) * HOUR, modified: Date.now() - (30 - i * 12) * HOUR }]),
+);
+/** Write a demo note and stamp its times like a real file system would. */
+function demoSet(path: string, contents: string) {
+  const now = Date.now();
+  demoTimes.set(path, { created: demoTimes.get(path)?.created ?? now, modified: now });
+  demo.set(path, contents);
+}
 
 function demoTree(): Entry[] {
   const root: Entry = { name: DEMO_ROOT, path: DEMO_ROOT, isDir: true, children: [] };
@@ -26,7 +44,8 @@ function demoTree(): Entry[] {
       const isDir = i < parts.length - 1;
       let child = node.children.find((c) => c.path === full);
       if (!child) {
-        child = { name: part, path: full, isDir, children: [] };
+        const times = demoTimes.get(full);
+        child = { name: part, path: full, isDir, children: [], modified: times?.modified ?? null, created: times?.created ?? null };
         node.children.push(child);
       }
       node = child;
@@ -34,7 +53,10 @@ function demoTree(): Entry[] {
   }
   const sortTree = (list: Entry[]) => {
     list.sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name));
-    list.forEach((e) => sortTree(e.children));
+    list.forEach((e) => {
+      sortTree(e.children);
+      if (e.isDir) e.modified = Math.max(0, ...e.children.map((c) => c.modified ?? 0)) || null;
+    });
   };
   sortTree(root.children);
   return root.children;
@@ -86,7 +108,7 @@ export async function readFile(path: string): Promise<string> {
 
 export async function writeFile(path: string, contents: string): Promise<void> {
   if (!isTauri()) {
-    demo.set(path, contents);
+    demoSet(path, contents);
     return;
   }
   return invoke<void>("write_file", { path, contents });
@@ -96,7 +118,7 @@ export async function createFile(dir: string, name: string): Promise<string> {
   if (!isTauri()) {
     let path = `${dir}/${name}.md`;
     for (let n = 2; demo.has(path); n++) path = `${dir}/${name} ${n}.md`;
-    demo.set(path, "");
+    demoSet(path, "");
     return path;
   }
   return invoke<string>("create_file", { dir, name });
@@ -189,7 +211,7 @@ export async function trashFile(path: string): Promise<void> {
 export async function saveAs(path: string): Promise<string | null> {
   if (!isTauri()) {
     const copy = path.replace(/(\.md|\.markdown)?$/i, " copy.md");
-    demo.set(copy, demo.get(path) ?? "");
+    demoSet(copy, demo.get(path) ?? "");
     return copy;
   }
   return invoke<string | null>("save_as", { path });
@@ -200,4 +222,65 @@ export async function revealInFolder(path: string): Promise<void> {
   if (!isTauri()) return;
   const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
   await revealItemInDir(path);
+}
+
+/* ---------- Links ---------- */
+/** Pick any file to link to; resolves to its path or null. */
+export async function pickAnyFile(defaultDir: string): Promise<string | null> {
+  if (!isTauri()) return null;
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const picked = await open({ multiple: false, directory: false, defaultPath: defaultDir, title: t("link.browse") });
+  return typeof picked === "string" ? picked : null;
+}
+
+/** Open a linked (non-markdown) file inside an open folder with its default app. */
+export async function openLocalFile(path: string): Promise<void> {
+  if (!isTauri()) return;
+  return invoke<void>("open_local_file", { path });
+}
+
+/** Rename a note in place; resolves to its new path. */
+export async function renameFile(path: string, newName: string): Promise<string> {
+  if (!isTauri()) {
+    const ext = /\.(md|markdown)$/i.exec(path)?.[0] ?? ".md";
+    const target = `${dirName(path)}/${newName.replace(/\.(md|markdown)$/i, "")}${ext}`;
+    if (target !== path && demo.has(target)) throw { code: "already_exists" };
+    demoSet(target, demo.get(path) ?? "");
+    if (target !== path) demo.delete(path);
+    return target;
+  }
+  return invoke<string>("rename_file", { path, newName });
+}
+
+/** Copy a note next to itself as "<name> <suffix>"; resolves to the new path. */
+export async function duplicateFile(path: string, suffix: string): Promise<string> {
+  if (!isTauri()) {
+    const ext = /\.(md|markdown)$/i.exec(path)?.[0] ?? ".md";
+    const base = path.slice(0, path.length - ext.length) + " " + suffix;
+    let target = base + ext;
+    for (let n = 2; demo.has(target); n++) target = `${base} ${n}${ext}`;
+    demoSet(target, demo.get(path) ?? "");
+    return target;
+  }
+  return invoke<string>("duplicate_file", { path, suffix });
+}
+
+/** Save pasted/dropped image bytes as `<noteDir>/assets/pasted-….<ext>`; resolves to the new file's path. */
+export async function saveImage(noteDir: string, file: Blob): Promise<string> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  // The browser demo has no disk: keep the image inline.
+  if (!isTauri()) return dataUrl;
+  const dataBase64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+  return invoke<string>("save_image", { noteDir, mime: file.type || "image/png", dataBase64 });
+}
+
+/** A `data:` URL for an image file inside the open folders. */
+export async function readImage(path: string): Promise<string> {
+  if (!isTauri()) throw { code: "desktop_only" };
+  return invoke<string>("read_image", { path });
 }

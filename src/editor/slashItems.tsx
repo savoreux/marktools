@@ -5,6 +5,8 @@ import {
 } from "../components/Icons";
 import { t, type MsgKey } from "../lib/i18n";
 import { MATH_EVENT, type MathKind } from "./MathDialog";
+import { LINK_EVENT } from "./LinkDialog";
+import { IconLink } from "../components/Icons";
 
 const askMath = (kind: MathKind) => window.dispatchEvent(new CustomEvent<MathKind>(MATH_EVENT, { detail: kind }));
 
@@ -46,6 +48,8 @@ export const SLASH_ITEMS: SlashItem[] = [
     icon: <IconTable />, run: (e, r) => at(e, r).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
   { id: "hr", group: "slash.g.blocks", key: "slash.hr", md: "---", keywords: "hr divider rule line pembatas garis",
     icon: <IconDivider />, run: (e, r) => at(e, r).setHorizontalRule().run() },
+  { id: "link", group: "slash.g.insert", key: "slash.link", md: "[ ]( )", keywords: "link url hyperlink web file tautan tautkan",
+    icon: <IconLink />, run: (e, r) => { at(e, r).run(); window.dispatchEvent(new Event(LINK_EVENT)); } },
   { id: "math", group: "slash.g.math", key: "slash.math", md: "$$", keywords: "math latex katex formula equation rumus persamaan",
     icon: "∑", run: (e, r) => { at(e, r).run(); askMath("block"); } },
   { id: "imath", group: "slash.g.math", key: "slash.imath", md: "$", keywords: "inline math latex katex formula rumus",

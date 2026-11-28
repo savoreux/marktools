@@ -43,6 +43,13 @@ ${s} table { border-collapse: collapse; font-size: .9em; }
 ${s} th, ${s} td { border: 1px solid #e6e4e0; padding: .5em .8em; text-align: left; vertical-align: top; }
 ${s} th { background: #f3f2ef; }
 ${s} img { max-width: 100%; }
+${s} figure { margin: .6em 0 1.1em; text-align: left; }
+${s} figure[data-align="center"] { text-align: center; }
+${s} figure[data-align="right"] { text-align: right; }
+${s} .img-box { display: inline-block; max-width: 100%; vertical-align: top; }
+${s} .img-frame img { display: block; max-width: 100%; height: auto; border-radius: 6px; }
+${s} .img-box[style*="width"] img { width: 100%; }
+${s} figcaption { width: 0; min-width: 100%; margin-top: .5em; color: #6b6b6b; font-size: .88em; text-align: center; }
 ${s} [data-type="block-math"] { margin: 1em 0; text-align: center; overflow-x: auto; }
 ${s} pre, ${s} table, ${s} blockquote, ${s} [data-type="block-math"], ${s} li { break-inside: avoid; }
 ${s} h1, ${s} h2, ${s} h3 { break-after: avoid; }
@@ -64,15 +71,16 @@ const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 /** Copy of the editor's rendered content without editing attributes and UI decorations. */
 function cleanContent(source: HTMLElement): HTMLElement {
   const clone = source.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll(".ProseMirror-separator, .ProseMirror-trailingBreak, .ProseMirror-gapcursor, .block-handle, .block-drop-line, .code-copy")
+  clone.querySelectorAll(".ProseMirror-separator, .ProseMirror-trailingBreak, .ProseMirror-gapcursor, .block-handle, .block-drop-line, .code-copy, .fold-toggle, .table-add, .table-insert, .table-insert-line, .img-toolbar, .img-dot")
     .forEach((n) => n.remove());
+  clone.querySelectorAll("figcaption").forEach((c) => { if (!c.textContent?.trim()) c.remove(); else c.removeAttribute("hidden"); });
   // Screen-reader labels inside task checkboxes would end up as stray text in a PDF.
   clone.querySelectorAll('ul[data-type="taskList"] li > label > span').forEach((n) => n.remove());
   clone.querySelectorAll<HTMLElement>("*").forEach((el) => {
     el.removeAttribute("contenteditable");
     el.removeAttribute("draggable");
     el.removeAttribute("data-placeholder");
-    el.classList.remove("has-focus", "is-empty", "is-editor-empty", "ProseMirror-selectednode", "selectedCell", "block-dragging");
+    el.classList.remove("has-focus", "is-empty", "is-editor-empty", "ProseMirror-selectednode", "selectedCell", "block-dragging", "fold-hidden", "is-folded", "is-selected");
     if (!el.className) el.removeAttribute("class");
   });
   // Keep each task's state as an attribute so it survives serialisation.

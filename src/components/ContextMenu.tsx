@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export type MenuItem =
-  | { kind?: "item"; label: string; hint?: string; danger?: boolean; onSelect: () => void }
-  | { kind: "separator" };
+  | { kind?: "item"; label: string; hint?: string; danger?: boolean; checked?: boolean; icon?: string; onSelect: () => void }
+  | { kind: "separator" }
+  | { kind: "label"; label: string };
 
 type Props = { x: number; y: number; items: MenuItem[]; label: string; onClose: () => void };
 
@@ -55,10 +56,20 @@ export function ContextMenu({ x, y, items, label, onClose }: Props) {
       {items.map((item, i) =>
         item.kind === "separator" ? (
           <div key={`sep-${i}`} className="ctx-sep" role="separator" />
+        ) : item.kind === "label" ? (
+          <div key={`label-${i}`} className="ctx-label">{item.label}</div>
         ) : (
-          <button key={item.label} role="menuitem" className={item.danger ? "danger" : undefined}
+          <button key={`${i}-${item.label}`} role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+            aria-checked={item.checked} className={item.danger ? "danger" : undefined}
             onClick={() => { onClose(); item.onSelect(); }}>
-            <span>{item.label}</span>{item.hint && <kbd>{item.hint}</kbd>}
+            <span className="ctx-main">
+              {item.icon !== undefined && <span className="ctx-icon" aria-hidden="true">{item.icon}</span>}
+              {item.label}
+            </span>
+            {item.hint && <kbd>{item.hint}</kbd>}
+            {item.checked && (
+              <svg className="ctx-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            )}
           </button>
         ),
       )}

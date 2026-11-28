@@ -46,6 +46,11 @@
 
 /* Placeholder for the empty block under the caret */
 .editor .ProseMirror .is-empty::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--muted); opacity: .65; font-style: normal; }
+/* Centred / right-aligned empty blocks: the placeholder sits where the caret is, not on the left. */
+.editor .ProseMirror .is-empty[style*="text-align"] { position: relative; }
+.editor .ProseMirror .is-empty[style*="text-align"]::before { float: none; position: absolute; left: 0; right: 0; top: 0; height: auto; }
+.editor .ProseMirror .is-empty[style*="text-align: center"]::before { text-align: center; }
+.editor .ProseMirror .is-empty[style*="text-align: right"]::before { text-align: right; }
 
 /* Focus mode: only the block under the caret stays bright */
 .editor.focus .ProseMirror-focused > *:not(.has-focus) { opacity: .22; }
@@ -93,3 +98,64 @@ body.block-drag .ProseMirror-dropcursor, body.block-drag .prosemirror-dropcursor
 .editor pre .code-copy.done { color: var(--accent); }
 @media (hover: none) { .editor pre .code-copy { opacity: 1; } }
 @media print { .editor pre .code-copy { display: none; } }
+
+/* Links: plain click follows them in Read mode; Ctrl/⌘+click in Write mode */
+.editor .ProseMirror[contenteditable="false"] a[href] { cursor: pointer; }
+.editor a[href^="#"] { text-decoration-style: dotted; }
+
+/* ---------- Images ---------- */
+.editor .note-figure { margin: .6em 0 1.1em; text-align: left; }
+.editor .note-figure[data-align="center"] { text-align: center; }
+.editor .note-figure[data-align="right"] { text-align: right; }
+.editor .img-box { display: inline-block; max-width: 100%; vertical-align: top; }
+.editor .img-frame { position: relative; }
+.editor .note-image { display: block; max-width: 100%; height: auto; border-radius: 6px; }
+.editor .has-width .note-image { width: 100%; }
+.editor .note-image.broken { min-height: 48px; min-width: 120px; border: 1px dashed var(--line); background: var(--hover); }
+.editor .note-figure.is-selected .img-frame::after { content: ""; position: absolute; inset: -2px; border: 2px solid var(--accent); border-radius: 8px; pointer-events: none; }
+.editor .img-dot { position: absolute; z-index: 2; width: 11px; height: 11px; border-radius: 50%; background: var(--pop); border: 2px solid var(--accent); display: none; }
+.editor .img-dot.nw { left: -6px; top: -6px; cursor: nwse-resize; }
+.editor .img-dot.ne { right: -6px; top: -6px; cursor: nesw-resize; }
+.editor .img-dot.sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.editor .img-dot.se { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.editor .is-selected .img-dot { display: block; }
+.editor .img-frame[data-size]::before { content: attr(data-size); position: absolute; right: 8px; bottom: 8px; z-index: 2; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; font: 500 11px var(--font-ui); }
+.editor .img-toolbar { position: absolute; z-index: 3; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); display: none; align-items: center; gap: 2px; padding: 3px; background: var(--pop); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); font-family: var(--font-ui); white-space: nowrap; }
+.editor .is-selected .img-toolbar { display: flex; }
+.editor .resizing .img-toolbar { display: none; }
+.editor .img-toolbar button { width: 32px; height: 30px; border-radius: 7px; display: grid; place-items: center; color: var(--fg-soft); }
+.editor .img-toolbar button:hover { background: var(--hover); color: var(--fg); }
+.editor .img-toolbar button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.editor .img-sep { width: 1px; height: 20px; background: var(--line); margin: 0 3px; }
+.editor .img-caption { display: block; width: 0; min-width: 100%; margin: .5em 0 0; color: var(--muted); font-size: .88em; line-height: 1.45; text-align: center; outline: none; min-height: 1.45em; }
+.editor .img-caption[hidden] { display: none; }
+.editor .img-caption:empty::before { content: attr(data-placeholder); opacity: .6; }
+body.reading .editor .img-toolbar, body.reading .editor .img-dot { display: none !important; }
+
+/* ---------- Table "+" controls ---------- */
+.table-add { position: absolute; z-index: 2; display: grid; place-items: center; border-radius: 5px; color: var(--muted); background: transparent; opacity: .55; transition: background-color .15s, opacity .15s, color .15s; font-family: var(--font-ui); }
+.table-add[hidden] { display: none; }
+.table-add:hover { opacity: 1; background: var(--hover); color: var(--fg); }
+.table-add-row { height: 18px; }
+.table-add-col { width: 18px; }
+body.reading .table-add { display: none; }
+
+/* ---------- Folding headings ---------- */
+.editor .fold-hidden { display: none !important; }
+.editor .fold-toggle { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; vertical-align: middle; border-radius: 5px; color: var(--muted); opacity: 0; transition: opacity .15s, transform .15s, background-color .15s; transform: translateY(-1px); font-size: 0; }
+.editor h1:hover .fold-toggle, .editor h2:hover .fold-toggle, .editor h3:hover .fold-toggle,
+.editor h4:hover .fold-toggle, .editor h5:hover .fold-toggle, .editor h6:hover .fold-toggle,
+.editor .fold-toggle:focus-visible, .editor .fold-toggle.folded { opacity: 1; }
+.editor .fold-toggle:hover { background: var(--hover); color: var(--fg); }
+.editor .fold-toggle.folded svg { transform: rotate(-90deg); }
+.editor .fold-toggle.folded { color: var(--accent); }
+
+/* Insert markers on the borders between columns (above the table) and rows (left of it). */
+.table-insert { position: absolute; z-index: 3; display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 3px; border-radius: 10px; background: var(--pop); border: 1px solid var(--line); color: var(--accent); box-shadow: var(--shadow); font: 500 11.5px var(--font-ui); white-space: nowrap; transform: translate(-50%, -50%); animation: pop .1s ease-out; }
+.table-insert[hidden] { display: none; }
+.table-insert span { display: none; padding-right: 4px; color: var(--fg); }
+.table-insert:hover span, .table-insert:focus-visible span { display: inline; }
+.table-insert-row { transform: translate(-100%, -50%); }
+.table-insert-line { position: absolute; z-index: 2; background: var(--accent); pointer-events: none; opacity: .8; }
+.table-insert-line[hidden] { display: none; }
+body.reading .table-insert, body.reading .table-insert-line { display: none; }
