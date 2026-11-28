@@ -78,6 +78,10 @@ const ID = {
   "download.firstMac": "macOS: buka Marktools sekali, lalu System Settings, Privacy & Security, Open Anyway.",
   "download.firstLinux": "Linux AppImage: jadikan file bisa dieksekusi, lalu jalankan.",
   "footer.by": "Marktools dibuat oleh savoreux.",
+  "stats.version": "Versi terbaru",
+  "stats.released": "Dirilis",
+  "stats.downloads": "Diunduh, semua versi",
+  "stats.stars": "Bintang di GitHub",
   "footer.source": "Kode sumber di GitHub",
   "footer.issue": "Laporkan masalah",
   "footer.photo": "Foto di tangkapan layar:",
@@ -122,6 +126,7 @@ function applyLang(next) {
   try { localStorage.setItem(LANG_KEY, lang); } catch { /* storage blocked */ }
   syncDemoLang();
   osDownload();
+  renderStats();
 }
 
 /** The demo app keeps its own preferences; match its language and reload it once. */
@@ -165,19 +170,65 @@ function osDownload() {
 
 async function loadRelease() {
   try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
-    if (!res.ok) return;
-    const release = await res.json();
+    const release = await cachedJson(`https://api.github.com/repos/${REPO}/releases/latest`);
     const find = (re) => release.assets?.find((a) => re.test(a.name))?.browser_download_url;
     assets.windows = find(/x64-setup\.exe$/i) || find(/\.msi$/i);
     assets["mac-arm"] = find(/aarch64\.dmg$/i);
     assets["mac-intel"] = find(/x64\.dmg$/i);
     assets.linux = find(/\.AppImage$/i) || find(/\.deb$/i);
     document.querySelectorAll("[data-asset]").forEach((a) => { if (assets[a.dataset.asset]) a.href = assets[a.dataset.asset]; });
-    const v = document.querySelector("[data-version]");
-    if (v && release.tag_name) v.textContent = `${t("version")} ${release.tag_name.replace(/^v/, "")}`;
+    stats.version = release.tag_name?.replace(/^v/, "");
+    stats.released = release.published_at;
     osDownload();
+    renderStats();
   } catch { /* offline or rate-limited: the links keep pointing at the releases page */ }
+}
+
+/* ---------- Live numbers from GitHub ---------- */
+// Read from the GitHub API on each visit (cached for ten minutes), never typed in by hand.
+const stats = {};
+const locale = () => (lang === "id" ? "id-ID" : "en-GB");
+function renderStats() {
+  const box = document.querySelector("[data-stats]");
+  if (!box || stats.version === undefined) return;
+  const set = (key, text) => { const el = box.querySelector(`[data-stat="${key}"]`); if (el) el.textContent = text; };
+  set("version", stats.version ?? "");
+  if (stats.released) {
+    const el = box.querySelector('[data-stat="released"]');
+    el.dateTime = stats.released;
+    el.textContent = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", year: "numeric" }).format(new Date(stats.released));
+  }
+  const n = new Intl.NumberFormat(locale());
+  box.querySelector('[data-stat="downloads"]').parentElement.hidden = stats.downloads === undefined;
+  box.querySelector('[data-stat="stars"]').closest("div").hidden = stats.stars === undefined;
+  if (stats.downloads !== undefined) set("downloads", n.format(stats.downloads));
+  if (stats.stars !== undefined) set("stars", n.format(stats.stars));
+  box.hidden = false;
+}
+async function cachedJson(url) {
+  const key = `marktools.site.cache:${url}`;
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(key) || "null");
+    if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.data;
+  } catch { /* storage blocked */ }
+  const res = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+  if (!res.ok) throw new Error(String(res.status));
+  const data = await res.json();
+  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch { /* storage blocked */ }
+  return data;
+}
+async function loadStats() {
+  try {
+    const repo = await cachedJson(`https://api.github.com/repos/${REPO}`);
+    stats.stars = repo.stargazers_count;
+  } catch { /* leave the figure out rather than guess it */ }
+  try {
+    const releases = await cachedJson(`https://api.github.com/repos/${REPO}/releases?per_page=100`);
+    // Only installers count: the .app.tar.gz bundles and signatures are fetched by tooling, not people.
+    const installer = /.(exe|msi|dmg|AppImage|deb|rpm)$/i;
+    stats.downloads = releases.filter((r) => !r.draft).reduce((sum, r) => sum + (r.assets || []).filter((a) => installer.test(a.name)).reduce((s, a) => s + (a.download_count || 0), 0), 0);
+  } catch { /* leave the figure out rather than guess it */ }
+  renderStats();
 }
 
 /* ---------- Tour tabs ---------- */
@@ -215,3 +266,4 @@ let saved = null;
 try { saved = localStorage.getItem(LANG_KEY); } catch { /* storage blocked */ }
 applyLang(saved || "en");
 loadRelease();
+loadStats();

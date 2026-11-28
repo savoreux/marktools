@@ -3,7 +3,7 @@
  * axes: light/roman-serif/cool · posture: committed (the MT tile's charcoal carries the hero and the download close) · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V5 · weakest: P and R, a product page argues mostly by showing; cut the feature grid and the motion film to let the live editor and the .md source carry the argument */
 /* Hallmark · waive 42 · nav stamped: wordmark left, three section anchors and the EN/ID switch right, no button · the hero's OS-matched download is the page's one primary action, so the nav carries none */
-/* Hallmark · dismissed 58 · the 900px window from y 3750 holds the platform table and the footer, whose photo credit must name the author and the licence */
+/* Hallmark · dismissed 58 · the 900px window over the download close holds the live release stats, the platform table and the footer, whose photo credit must name the author and the licence */
 /* Hallmark · finish-review: subagent · fix · 7 findings · 7 resolved */
 @import url("./tokens.css");
 @import url("./base.css");
@@ -119,7 +119,13 @@ main > section:not(.hero-wrap) { padding-top: var(--section-gap); }
 .download { padding: var(--section-gap-l) 0 var(--space-3xl); }
 .download-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-md) var(--space-xl); margin-bottom: var(--space-xl); }
 .download-head p { color: var(--color-field-ink-2); font-size: var(--text-lead); }
-.version { color: var(--color-field-ink); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap-columns); margin: 0 0 var(--space-2xl); }
+.stats > div { padding-top: var(--space-sm); border-top: 1px solid var(--color-field-rule); display: grid; gap: var(--space-2xs); }
+.stats dt { font-size: var(--text-sm); color: var(--color-field-ink-2); }
+.stats dd { margin: 0; font: 600 var(--text-2xl)/1.2 var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-field-ink); }
+.stats dd a { text-decoration: none; }
+.stats dd a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+@media (max-width: 40rem) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-lg); } }
 .platforms { width: 100%; border-collapse: collapse; }
 .platforms thead th { padding: 0 var(--space-md) var(--space-sm) 0; text-align: left; font-size: var(--text-sm); font-weight: 400; color: var(--color-field-ink-2); border-bottom: 1px solid var(--color-field-rule); }
 .platforms tbody th, .platforms td { padding: var(--space-md) var(--space-md) var(--space-md) 0; border-bottom: 1px solid var(--color-field-rule); text-align: left; vertical-align: middle; }
