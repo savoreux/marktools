@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/savoreux/marktools/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/savoreux/marktools?style=flat-square&color=b5652d&label=release"></a>
-  <a href="https://github.com/savoreux/marktools/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/savoreux/marktools/total?style=flat-square&color=3b2f25"></a>
+  <a href="https://github.com/savoreux/marktools/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/savoreux/marktools?style=flat-square&color=3b2f25&label=stars"></a>
   <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-b5652d?style=flat-square">
   <img alt="Built with Tauri and Rust" src="https://img.shields.io/badge/built%20with-Tauri%202%20%2B%20Rust-3b2f25?style=flat-square">
 </p>
